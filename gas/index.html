@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>YouTube &amp; see</title>
+<link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+<link rel="preconnect" href="https://www.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&family=Unbounded:wght@200;300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+  :root {
+    --bg:#ffffff; --el:#f2f2f2; --hover:#e5e5e5; --bd:rgba(0,0,0,.1);
+    --tx:#0f0f0f; --sub:#606060; --muted:#909090; --chip:rgba(0,0,0,.05); --chip-h:rgba(0,0,0,.1);
+    --act:#0f0f0f; --act-t:#ffffff; --search-bg:#ffffff; --search-bd:#cccccc;
+    --see-bg:#fafafa; --see-card:rgba(255,255,255,.82);
+  }
+  html.dark {
+    --bg:#0f0f0f; --el:#212121; --hover:#303030; --bd:rgba(255,255,255,.1);
+    --tx:#f1f1f1; --sub:#aaaaaa; --muted:#717171; --chip:rgba(255,255,255,.1); --chip-h:rgba(255,255,255,.2);
+    --act:#f1f1f1; --act-t:#0f0f0f; --search-bg:#121212; --search-bd:#303030;
+    --see-bg:#09090b; --see-card:rgba(255,255,255,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--tx);font-family:"Plus Jakarta Sans","Noto Sans JP",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  button,input,select{font-family:inherit;color:inherit}
+  .see-font{font-family:"Unbounded","Space Grotesk",sans-serif;letter-spacing:-0.06em;font-weight:200;font-optical-sizing:auto}
+  .see-font-sm{font-family:"Unbounded","Space Grotesk",sans-serif;letter-spacing:-0.035em;font-weight:300}
+  .proxy-font{font-family:"Space Grotesk","Noto Sans JP",sans-serif;letter-spacing:-0.015em}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .hidden{display:none!important}
+
+  /* Authentic YouTube Header */
+  header.yt-header{position:sticky;top:0;z-index:40;height:56px;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:10px}
+  .yt-left{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .yt-icon-btn{width:40px;height:40px;border-radius:999px;border:0;background:transparent;color:var(--tx);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+  .yt-icon-btn:hover{background:var(--chip)}
+  .yt-logo{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:var(--tx);font-size:19px;font-weight:700;letter-spacing:-0.04em;cursor:pointer;white-space:nowrap}
+  .yt-logo small{font-size:10px;font-weight:400;color:var(--sub);margin-top:-10px}
+  .yt-search-wrap{position:relative;flex:1;max-width:620px;margin:0 auto;min-width:0}
+  .yt-search{display:flex;width:100%}
+  .yt-search input{flex:1;min-width:0;height:40px;border:1px solid var(--search-bd);border-right:0;border-radius:999px 0 0 999px;background:var(--search-bg);padding:0 16px;font-size:15px;outline:none}
+  .yt-search input:focus{border-color:#1c62b9}
+  .yt-search button{width:58px;height:40px;border:1px solid var(--search-bd);border-radius:0 999px 999px 0;background:var(--el);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .yt-search button:hover{background:var(--chip-h)}
+  .yt-sug{position:absolute;left:0;right:58px;top:44px;background:var(--el);border:1px solid var(--bd);border-radius:12px;padding:6px 0;box-shadow:0 18px 40px rgba(0,0,0,.35);z-index:50}
+  .yt-sug button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:7px 14px;text-align:left;font-size:13.5px;font-weight:500;cursor:pointer}
+  .yt-sug button:hover{background:var(--hover)}
+  .yt-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .pill{height:36px;padding:0 13px;border-radius:999px;border:0;background:var(--chip);color:var(--tx);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
+  .pill:hover{background:var(--chip-h)}
+  .pill.active{background:var(--act);color:var(--act-t)}
+  @media(max-width:640px){.yt-logo span,.yt-logo small,#btn-nico-hdr{display:none}}
+
+  /* Shell & Sidebar */
+  .shell{display:flex;min-height:calc(100vh - 56px);width:100%}
+  .shell.full{min-height:100vh;display:block}
+  aside.sb{width:230px;flex-shrink:0;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;padding:8px 12px 24px;background:var(--bg)}
+  aside.sb.mini{width:72px;padding:8px 4px}
+  @media(max-width:1023px){aside.sb{display:none}}
+  .sb-row{display:flex;align-items:center;gap:18px;width:100%;border:0;background:transparent;border-radius:10px;padding:10px 12px;font-size:14px;cursor:pointer;text-align:left;white-space:nowrap}
+  .sb-row:hover,.sb-row.active{background:var(--chip)}
+  .sb-row.active{font-weight:600}
+  .sb-mini-btn{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;border:0;background:transparent;border-radius:10px;padding:12px 4px;font-size:10px;cursor:pointer}
+  .sb-mini-btn:hover,.sb-mini-btn.active{background:var(--chip)}
+  .sb-sep{height:1px;background:var(--bd);margin:10px 0}
+  main{flex:1;min-width:0;padding:0 16px 64px}
+  main.flush{padding:0}
+
+  /* Category Chips & Grid */
+  .chips{position:sticky;top:56px;z-index:25;background:var(--bg);display:flex;gap:10px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{height:32px;padding:0 12px;border-radius:8px;border:0;background:var(--chip);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0}
+  .chip:hover{background:var(--chip-h)}
+  .chip.active{background:var(--act);color:var(--act-t)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:26px 16px;padding-top:6px}
+  .card{cursor:pointer;text-align:left;background:none;border:0;width:100%}
+  .thumb{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--el)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+  .card:hover .thumb img{transform:scale(1.03)}
+  .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.82);color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+  .card-title{font-size:14.5px;font-weight:600;line-height:1.35;margin-top:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card-meta{font-size:12px;color:var(--sub);margin-top:4px}
+  .skel{animation:pulse 1.3s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+  /* Watch */
+  .watch{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;padding-top:16px;max-width:1620px;margin:0 auto}
+  @media(max-width:980px){.watch{grid-template-columns:1fr}}
+  .player{position:relative;aspect-ratio:16/9;width:100%;background:#000;border-radius:12px;overflow:hidden}
+  .player video,.player iframe{width:100%;height:100%;border:0;background:#000;display:block}
+  .row-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+  .desc{margin-top:14px;background:var(--el);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .rel-card{display:flex;gap:10px;cursor:pointer;margin-bottom:12px;border:0;background:none;text-align:left;width:100%}
+  .rel-thumb{width:158px;height:89px;flex-shrink:0;border-radius:8px;overflow:hidden;background:var(--el);position:relative}
+  .rel-thumb img{width:100%;height:100%;object-fit:cover}
+  .cmt{display:flex;gap:10px;margin-top:14px;font-size:13px}
+  .cmt-av{width:34px;height:34px;border-radius:50%;background:var(--el);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:var(--sub);overflow:hidden}
+  .cmt-av img{width:100%;height:100%;object-fit:cover}
+
+  /* Shorts */
+  .shorts-stage{height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;gap:16px;padding:14px;position:relative;overflow:hidden;user-select:none}
+  .shorts-box{height:100%;max-height:840px;aspect-ratio:9/16;max-width:calc(100vw - 88px);background:#000;border-radius:16px;overflow:hidden;position:relative;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+  .shorts-box video,.shorts-box iframe{width:100%;height:100%;object-fit:cover;display:block;border:0;background:#000}
+  .shorts-poster{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.72);color:#fff;pointer-events:none}
+  .shorts-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.7}
+  .shorts-poster span{position:relative;z-index:2;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:999px;font-size:11.5px;margin-top:8px}
+  .spin{position:relative;z-index:2;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .shorts-scrim{position:absolute;inset-x:0;bottom:0;z-index:20;padding:48px 16px 16px;background:linear-gradient(to top,rgba(0,0,0,.85),transparent);color:#fff;pointer-events:none}
+  .shorts-rail{display:flex;flex-direction:column;gap:14px;align-items:center}
+  .round-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--chip);color:var(--tx);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .round-btn:hover{background:var(--chip-h)}
+  .round-btn:disabled{opacity:.25;cursor:default}
+  .shorts-arrows{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:30}
+  .cmt-drawer{width:340px;height:100%;max-height:840px;background:var(--el);border:1px solid var(--bd);border-radius:16px;padding:14px;overflow-y:auto}
+  @media(max-width:800px){.cmt-drawer{position:fixed;inset-x:0;bottom:0;width:100%;height:58vh;z-index:50;border-radius:16px 16px 0 0}}
+
+  /* Niconico */
+  .nico-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--bd);padding:14px 0;margin-bottom:14px}
+  .nico-danmaku-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:12}
+  @keyframes nicoDanmaku{from{left:100%;transform:translate3d(0,0,0)}to{left:0;transform:translate3d(-100%,0,0)}}
+  .nico-flow{position:absolute;white-space:nowrap;animation:nicoDanmaku 5s linear forwards;font-weight:700;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 0 4px #000;will-change:transform}
+  .nico-cmt-panel{max-height:660px;display:flex;flex-direction:column;border:1px solid var(--bd);background:var(--el);border-radius:12px;overflow:hidden}
+  .nico-cmt-list{flex:1;overflow-y:auto}
+  .nico-cmt-btn{display:flex;gap:10px;width:100%;border:0;border-bottom:1px solid var(--bd);background:transparent;padding:8px 12px;text-align:left;font-size:12px;cursor:pointer}
+  .nico-cmt-btn:hover{background:var(--hover)}
+  .nico-tag{border:0;background:var(--chip);border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:500;cursor:pointer}
+  .nico-tag:hover{background:var(--chip-h)}
+
+  /* see Proxy (Full-screen, zero YouTube header) */
+  .see-shell{height:100vh;display:flex;flex-direction:column;background:var(--see-bg)}
+  .see-chrome{border-bottom:1px solid var(--bd);background:var(--bg);position:relative;z-index:30}
+  .see-tabs{display:flex;align-items:center;gap:6px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:none}
+  .see-tabs::-webkit-scrollbar{display:none}
+  .see-tab{height:32px;min-width:120px;max-width:200px;padding:0 10px;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:0;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--sub);cursor:pointer;flex-shrink:0}
+  .see-tab.active{background:var(--el);border-color:var(--bd);color:var(--tx);font-weight:600}
+  .see-back-yt{margin-left:auto;margin-bottom:4px;height:28px;padding:0 10px;border-radius:8px;border:0;background:transparent;color:var(--sub);font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0}
+  .see-back-yt:hover{background:var(--chip);color:var(--tx)}
+  .see-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:var(--el);border-top:1px solid var(--bd)}
+  .icon-btn{width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--tx);cursor:pointer;font-size:15px}
+  .icon-btn:hover{background:var(--chip-h)}
+  .omni-wrap{flex:1;min-width:180px;position:relative}
+  .omni{width:100%;height:36px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:0 12px;font-size:13px;outline:none}
+  .prog-track{height:3px;width:100%;background:var(--chip);overflow:hidden;opacity:0;transition:opacity .2s}
+  .prog-track.show{opacity:1}
+  .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#71717a,var(--tx));transition:width .16s ease-out}
+  .sug-box{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--bg);border:1px solid var(--bd);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.3);overflow:hidden;z-index:60;text-align:left}
+  .sug-item{width:100%;padding:10px 14px;border:0;background:transparent;color:var(--tx);text-align:left;font-size:13px;cursor:pointer;display:flex;justify-content:space-between}
+  .sug-item:hover,.sug-item.active{background:var(--chip-h)}
+  .see-body{flex:1;overflow-y:auto;position:relative}
+  .see-home{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 16px;text-align:center}
+  .see-hero{font-size:clamp(5.4rem,17vw,10rem);line-height:.88;background:linear-gradient(180deg,var(--tx),#71717a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(255,255,255,.15));user-select:none}
+  .see-sub{margin-top:16px;display:flex;align-items:center;gap:12px;font-size:10.5px;letter-spacing:.34em;text-transform:uppercase;color:var(--sub)}
+  .see-sub i{display:block;width:30px;height:1px;background:var(--bd)}
+  .see-search-wrap{position:relative;width:100%;max-width:580px;margin-top:30px}
+  .see-search-box{display:flex;align-items:center;gap:8px;height:54px;border-radius:16px;border:1px solid var(--bd);background:var(--bg);padding:0 8px 0 18px;box-shadow:0 16px 40px -16px rgba(0,0,0,.4)}
+  .see-search-box input{flex:1;border:0;background:transparent;color:var(--tx);font-size:15px;outline:none;min-width:0}
+  .see-go{height:38px;padding:0 18px;border-radius:12px;border:0;background:var(--act);color:var(--act-t);font-weight:600;font-size:12.5px;cursor:pointer}
+  .bms{margin-top:34px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;max-width:580px}
+  @media(max-width:600px){.bms{grid-template-columns:repeat(2,1fr)}}
+  .bm{border:1px solid var(--bd);background:var(--see-card);border-radius:16px;padding:14px;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s;color:var(--tx)}
+  .bm:hover{transform:translateY(-2px);border-color:var(--tx)}
+  .bm-code{width:38px;height:38px;border-radius:10px;border:1px solid var(--bd);background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:12px;margin-bottom:10px}
+  .bm-name{font-size:12.5px;font-weight:600}
+  .bm-desc{font-size:10.5px;color:var(--sub);margin-top:2px}
+  .res-wrap{max-width:760px;margin:0 auto;padding:28px 18px}
+  .res-item{margin-bottom:24px}
+  .res-dom{font-size:11px;color:var(--sub)}
+  .res-title{background:none;border:0;padding:0;color:var(--tx);font-size:16.5px;font-weight:600;text-align:left;cursor:pointer;margin-top:2px}
+  .res-title:hover{text-decoration:underline}
+  .res-snip{font-size:13px;color:var(--sub);line-height:1.65;margin-top:4px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--act);color:var(--act-t);padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:600;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+
+<header class="yt-header" id="yt-header">
+  <div class="yt-left">
+    <button class="yt-icon-btn" onclick="toggleSidebar()" aria-label="メニュー">☰</button>
+    <button class="yt-logo" onclick="goHome('trend')">
+      <svg width="29" height="20" viewBox="0 0 29 20"><path d="M27.97 3.12A3.51 3.51 0 0 0 25.5.64C23.31.05 14.5.05 14.5.05S5.69.05 3.5.64A3.51 3.51 0 0 0 1.03 3.12C.44 5.31.44 9.88.44 9.88s0 4.57.59 6.76a3.51 3.51 0 0 0 2.47 2.48c2.19.59 11 .59 11 .59s8.81 0 11-.59a3.51 3.51 0 0 0 2.47-2.48c.59-2.19.59-6.76.59-6.76s0-4.57-.59-6.76Z" fill="#FF0000"/><path d="M11.65 14.02V5.74L18.92 9.88l-7.27 4.14Z" fill="#FFF"/></svg>
+      <span>YouTube</span><small id="reg-code">JP</small>
+    </button>
+  </div>
+  <div class="yt-search-wrap" id="yt-sug-wrap">
+    <form class="yt-search" onsubmit="doSearch(event)">
+      <input id="q" placeholder="検索" autocomplete="off" spellcheck="false">
+      <button type="submit" aria-label="検索">🔍</button>
+    </form>
+    <div id="yt-sug-box"></div>
+  </div>
+  <div class="yt-right">
+    <button class="pill" id="btn-nico-hdr" onclick="openNico()">ニコニコ</button>
+    <button class="pill see-font-sm" id="btn-see-hdr" onclick="openSee()">see</button>
+    <button class="pill" onclick="toggleTheme()" id="btn-theme">☀</button>
+    <select class="pill" id="reg-sel" onchange="changeRegion(this.value)" aria-label="地域">
+      <option value="JP|ja">JP</option>
+      <option value="US|en">US</option>
+      <option value="KR|ko">KR</option>
+      <option value="GB|en">GB</option>
+      <option value="TW|zh-TW">TW</option>
+    </select>
+  </div>
+</header>
+
+<div class="shell" id="shell">
+  <aside class="sb" id="sidebar"></aside>
+  <main id="app"></main>
+</div>
+
+<iframe id="kt-bridge" sandbox="allow-scripts" style="display:none"></iframe>
+
+<script>
+(() => {
+  'use strict';
+  const app = document.getElementById('app');
+  const ytHeader = document.getElementById('yt-header');
+  const sidebar = document.getElementById('sidebar');
+  const shell = document.getElementById('shell');
+  const bridge = document.getElementById('kt-bridge');
+
+  const hasGas = () => typeof google !== 'undefined' && google.script && google.script.run;
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const getTxt = (o) => !o ? '' : typeof o==='string' ? o : o.simpleText || (o.runs||[]).map(x=>x.text||'').join('') || o.content || '';
+  const fmtDur = (sec) => { const s=Math.max(0,Math.floor(sec||0)), h=Math.floor(s/3600), m=Math.floor((s%3600)/60), r=s%60; return h>0 ? h+':'+String(m).padStart(2,'0')+':'+String(r).padStart(2,'0') : m+':'+String(r).padStart(2,'0'); };
+  const fmtCnt = (n) => { n=Number(n||0); return n>=10000 ? (n/10000).toFixed(n>=100000?0:1)+'万' : n.toLocaleString('ja-JP'); };
+
+  let curRoute = 'home', curCat = 'trend', regionKey = 'JP|ja', sbExpanded = true;
+  let hlsInst = null, reqSeq = 0, bReady = false;
+  const bQ = [], pending = new Map();
+  const ramCache = new Map();
+  const streamCache = new Map();
+  const visitorDataByClient = {};
+
+  function ramGet(k) { const e = ramCache.get(k); if (!e) return null; if (Date.now() > e.exp) { ramCache.delete(k); return null; } return e.v; }
+  function ramSet(k, v, ms=60000) { if (ramCache.size > 120) ramCache.delete(ramCache.keys().next().value); ramCache.set(k, { v, exp: Date.now() + ms }); }
+
+  function toast(msg) {
+    const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 2200);
+  }
+  window.toggleTheme = function() {
+    const d = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('yt_see_theme', d ? 'dark' : 'light');
+    document.getElementById('btn-theme').textContent = d ? '☀' : '☾';
+  };
+  if (localStorage.getItem('yt_see_theme') === 'light') {
+    document.documentElement.classList.remove('dark');
+    document.getElementById('btn-theme').textContent = '☾';
+  }
+
+  window.changeRegion = function(val) {
+    regionKey = val || 'JP|ja';
+    document.getElementById('reg-code').textContent = regionKey.split('|')[0];
+    if (curRoute === 'home') goHome(curCat);
+    else if (curRoute === 'shorts') openShorts();
+  };
+
+  function setChromeForRoute(route) {
+    const isSee = route === 'see';
+    ytHeader.classList.toggle('hidden', isSee);
+    sidebar.classList.toggle('hidden', isSee || route === 'watch');
+    shell.classList.toggle('full', isSee);
+    app.classList.toggle('flush', isSee || route === 'shorts');
+    document.getElementById('btn-nico-hdr').classList.toggle('active', route === 'nico');
+    document.getElementById('btn-see-hdr').classList.toggle('active', route === 'see');
+    if (!isSee) renderSidebar();
+  }
+
+  window.toggleSidebar = function() {
+    sbExpanded = !sbExpanded;
+    renderSidebar();
+  };
+
+  function renderSidebar() {
+    sidebar.classList.toggle('mini', !sbExpanded);
+    if (!sbExpanded) {
+      sidebar.innerHTML =
+        '<button class="sb-mini-btn '+(curRoute==='home'?'active':'')+'" onclick="goHome(\'trend\')"><span>🏠</span>ホーム</button>' +
+        '<button class="sb-mini-btn '+(curRoute==='shorts'?'active':'')+'" onclick="openShorts()"><span>⚡</span>ショート</button>' +
+        '<button class="sb-mini-btn '+(curRoute==='nico'?'active':'')+'" onclick="openNico()"><span>📺</span>ニコニコ</button>' +
+        '<button class="sb-mini-btn '+(curRoute==='see'?'active':'')+'" onclick="openSee()"><span>🌐</span><span class="see-font-sm">see</span></button>' +
+        '<button class="sb-mini-btn '+(curRoute==='history'?'active':'')+'" onclick="openHistory()"><span>🕒</span>履歴</button>';
+      return;
+    }
+    const items = [['trend','🔥','急上昇'],['music','🎵','音楽'],['gaming','🎮','ゲーム'],['anime','📺','アニメ'],['live','📡','ライブ'],['tech','💻','テクノロジー'],['sports','🏆','スポーツ'],['news','📰','ニュース']];
+    sidebar.innerHTML =
+      '<button class="sb-row '+(curRoute==='home'&&curCat==='trend'?'active':'')+'" onclick="goHome(\'trend\')">🏠<span>ホーム</span></button>' +
+      '<button class="sb-row '+(curRoute==='shorts'?'active':'')+'" onclick="openShorts()">⚡<span>ショート</span></button>' +
+      '<button class="sb-row '+(curRoute==='nico'?'active':'')+'" onclick="openNico()">📺<span>ニコニコ</span></button>' +
+      '<button class="sb-row '+(curRoute==='see'?'active':'')+'" onclick="openSee()">🌐<span class="see-font-sm">see</span></button>' +
+      '<div class="sb-sep"></div>' +
+      '<button class="sb-row '+(curRoute==='history'?'active':'')+'" onclick="openHistory()">🕒<span>視聴履歴</span></button>' +
+      '<button class="sb-row '+(curRoute==='liked'?'active':'')+'" onclick="openLiked()">👍<span>高く評価した動画</span></button>' +
+      '<div class="sb-sep"></div>' +
+      items.map(x => '<button class="sb-row '+(curRoute==='home'&&curCat===x[0]?'active':'')+'" onclick="goHome(\''+x[0]+'\')">'+x[1]+'<span>'+x[2]+'</span></button>').join('');
+  }
+
+  // Origin: null sandboxed bridge for instant client-side InnerTube player & HLS probing
+  window.addEventListener('message', (e) => {
+    const d = e.data; if (!d) return;
+    if (d.type === 'READY') { bReady = true; while (bQ.length) bridge.contentWindow.postMessage(bQ.shift(), '*'); return; }
+    if (d.type === 'RES' && pending.has(d.id)) {
+      const p = pending.get(d.id); pending.delete(d.id);
+      d.ok ? p.res(d) : p.rej(new Error(d.err || 'HTTP ' + d.status));
+    }
+    if (d.type === 'SEE_NAV' && d.url && curRoute === 'see') {
+      seeOpenUrl(d.url, 'web');
+    }
+  });
+  bridge.srcdoc = "<!doctype html><script>window.addEventListener('message',async e=>{const d=e.data;if(!d||d.type!=='FETCH')return;try{const o={method:d.method||'POST',mode:'cors',credentials:'omit',cache:'no-store'};if(d.body){o.headers={'Content-Type':'text/plain;charset=UTF-8'};o.body=d.body;}const r=await fetch(d.url,o);const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(_){}e.source.postMessage({type:'RES',id:d.id,ok:r.ok,status:r.status,text:t,json:j},'*')}catch(err){e.source.postMessage({type:'RES',id:d.id,ok:false,err:String(err)},'*')}});parent.postMessage({type:'READY'},'*');</scr"+"ipt>";
+
+  function bFetch(url, body=null, method='POST', timeoutMs=8000) {
+    return new Promise((res, rej) => {
+      const id = ++reqSeq;
+      const timer = setTimeout(() => { if (pending.has(id)) { pending.delete(id); rej(new Error('timeout')); } }, timeoutMs);
+      pending.set(id, { res: v => { clearTimeout(timer); res(v); }, rej: e => { clearTimeout(timer); rej(e); } });
+      const m = { type:'FETCH', id, url, method, body };
+      bReady ? bridge.contentWindow.postMessage(m, '*') : bQ.push(m);
+    });
+  }
+
+  function gasCall(fn, ...args) {
+    return new Promise((res, rej) => {
+      if (!hasGas()) return rej(new Error('no-gas'));
+      google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
+    });
+  }
+
+  async function ytApi(endpoint, payload, clientKey='WEB', skipVd=false) {
+    const [gl='JP', hl='ja'] = regionKey.split('|');
+    const clients = {
+      IOS: { clientName:'IOS', clientVersion:'20.03.02', deviceMake:'Apple', deviceModel:'iPhone16,2', osName:'iPhone', osVersion:'18.2.1.22C161', hl, gl },
+      IOS_ALT: { clientName:'IOS', clientVersion:'20.11.6', deviceMake:'Apple', deviceModel:'iPhone16,2', osName:'iPhone', osVersion:'18.3.2.22D82', hl, gl },
+      VISIONOS: { clientName:'VISIONOS', clientVersion:'1.02', deviceMake:'Apple', deviceModel:'RealityDevice17,1', osName:'visionOS', osVersion:'26.5.23O471', hl, gl },
+      ANDROID_VR: { clientName:'ANDROID_VR', clientVersion:'1.60.19', androidSdkVersion:32, osName:'Android', osVersion:'12L', hl, gl },
+      ANDROID: { clientName:'ANDROID', clientVersion:'20.03.35', osName:'Android', osVersion:'14', androidSdkVersion:34, hl, gl },
+      WEB: { clientName:'WEB', clientVersion:'2.20260708.00.00', hl, gl }
+    };
+    const client = Object.assign({}, clients[clientKey] || clients.WEB);
+    if (!skipVd && visitorDataByClient[clientKey]) client.visitorData = visitorDataByClient[clientKey];
+    const body = JSON.stringify({ context: { client }, ...payload });
+
+    if (endpoint !== 'player') {
+      const ck = 'yt:' + endpoint + ':' + regionKey + ':' + JSON.stringify(payload);
+      const hit = ramGet(ck);
+      if (hit) return hit;
+      let data = null;
+      if (hasGas()) {
+        try { data = JSON.parse(await gasCall('ytInnerTubeProxy', endpoint, body)); } catch(_) {}
+      }
+      if (!data) {
+        const r = await bFetch('https://www.googleapis.com/youtubei/v1/' + endpoint + '?prettyPrint=false', body);
+        data = r.json;
+      }
+      if (data) ramSet(ck, data, 90000);
+      return data;
+    }
+
+    try {
+      const r = await bFetch('https://www.googleapis.com/youtubei/v1/player?prettyPrint=false', body);
+      if (r.json) {
+        const vd = r.json.responseContext && r.json.responseContext.visitorData;
+        if (vd) visitorDataByClient[clientKey] = vd;
+        return r.json;
+      }
+    } catch(_) {}
+    if (hasGas()) return JSON.parse(await gasCall('ytInnerTubeProxy', 'player', body));
+    throw new Error('player-failed');
+  }
+
+  // Original uploaded file's HLS probe & playback strategy
+  function supportsNativeHls(v) { try { return v && v.canPlayType('application/vnd.apple.mpegurl') !== ''; } catch(_) { return false; } }
+  function destroyHls() { if (hlsInst) { try { hlsInst.destroy(); } catch(_) {} hlsInst = null; } }
+
+  async function probeRangeUrl(rawUrl) {
+    if (!rawUrl) return false;
+    try {
+      const t = rawUrl.includes('range=') ? rawUrl : rawUrl + (rawUrl.includes('?') ? '&' : '?') + 'range=0-1023';
+      await bFetch(t, null, 'GET', 4000);
+      return true;
+    } catch(_) { return false; }
+  }
+  async function probeHlsManifest(manifestUrl) {
+    if (!manifestUrl) return false;
+    try {
+      const firstUri = (txt, base) => {
+        for (const raw of String(txt||'').split(/\r?\n/)) {
+          const l = raw.trim(); if (!l) continue;
+          if (l.startsWith('#')) { const m = l.match(/URI="([^"]+)"/i); if (m && m[1]) { try { return new URL(m[1], base).href; } catch(_) { return m[1]; } } continue; }
+          try { return new URL(l, base).href; } catch(_) { return l; }
+        }
+        return '';
+      };
+      const r1 = await bFetch(manifestUrl, null, 'GET', 4000);
+      const u1 = firstUri(r1.text, manifestUrl);
+      if (!u1) return true;
+      if (u1.includes('.m3u8')) {
+        const r2 = await bFetch(u1, null, 'GET', 4000);
+        const seg = firstUri(r2.text, u1);
+        return seg ? await probeRangeUrl(seg) : true;
+      }
+      return await probeRangeUrl(u1);
+    } catch(_) { return false; }
+  }
+
+  async function resolvePlayer(id) {
+    if (streamCache.has(id)) return streamCache.get(id);
+    const tryC = async (k) => {
+      let p = await ytApi('player', { videoId:id, contentCheckOk:true, racyCheckOk:true }, k);
+      const st = p && p.playabilityStatus && p.playabilityStatus.status;
+      if (st === 'LOGIN_REQUIRED' || st === 'UNPLAYABLE') {
+        const vr = await ytApi('visitor_id', {}, k, true).catch(() => null);
+        if (vr && vr.responseContext && vr.responseContext.visitorData) {
+          visitorDataByClient[k] = vr.responseContext.visitorData;
+          p = await ytApi('player', { videoId:id, contentCheckOk:true, racyCheckOk:true }, k);
+        }
+      }
+      const sd = p && p.streamingData;
+      if (!sd) throw new Error('empty');
+      const hlsUrl = sd.hlsManifestUrl || '';
+      const formats = (sd.formats || []).filter(f => f && f.url);
+      if (!hlsUrl && !formats.length) throw new Error('no-stream');
+      let hlsOk = false, muxOk = false;
+      const probes = [];
+      if (hlsUrl) probes.push(probeHlsManifest(hlsUrl).then(ok => { hlsOk = ok; }));
+      if (formats[0]) probes.push(probeRangeUrl(formats[0].url).then(ok => { muxOk = ok; }));
+      await Promise.all(probes);
+      return { p, hlsUrl, formats, hlsOk, muxOk };
+    };
+    const hlsJobs = ['IOS','IOS_ALT','VISIONOS'].map(tryC);
+    const vrJobs = ['ANDROID_VR','ANDROID'].map(tryC);
+    let winner = null;
+    try {
+      winner = await Promise.any(hlsJobs.map(pr => pr.then(r => { if (r.hlsUrl && r.hlsOk) return r; throw new Error('no-hls'); })));
+    } catch(_) {
+      const all = await Promise.allSettled([...hlsJobs, ...vrJobs]);
+      const ok = all.filter(r => r.status === 'fulfilled').map(r => r.value);
+      winner = ok.find(r => r.hlsUrl && r.hlsOk) || ok.find(r => r.muxOk && r.formats.length) || ok.find(r => r.hlsUrl) || ok[0] || null;
+    }
+    if (winner) {
+      if (streamCache.size > 40) streamCache.delete(streamCache.keys().next().value);
+      streamCache.set(id, winner);
+    }
+    return winner;
+  }
+
+  // Exact original file HLS playback used for BOTH Watch and Shorts
+  function playOriginalFileHls(videoEl, manifestUrl, fallbackUrl, onFrame, onAllFailed) {
+    destroyHls();
+    const safePlay = () => {
+      const p = videoEl.play();
+      if (p && p.catch) p.catch(() => { if (!videoEl.muted) { videoEl.muted = true; videoEl.play().catch(()=>{}); } });
+    };
+    const markFrame = () => { if (onFrame) onFrame(); };
+    if (manifestUrl && supportsNativeHls(videoEl)) {
+      videoEl.src = manifestUrl;
+      videoEl.addEventListener('loadeddata', () => { markFrame(); safePlay(); }, { once:true });
+      videoEl.addEventListener('playing', markFrame, { once:true });
+      videoEl.addEventListener('progress', () => { if (videoEl.buffered.length && videoEl.buffered.end(0) >= 0.05) { markFrame(); safePlay(); } });
+      safePlay();
+      return;
+    }
+    if (manifestUrl && window.Hls && Hls.isSupported()) {
+      hlsInst = new Hls();
+      hlsInst.on(Hls.Events.MANIFEST_PARSED, () => { markFrame(); safePlay(); });
+      hlsInst.on(Hls.Events.ERROR, (_, data) => {
+        if (!data.fatal) return;
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { hlsInst.recoverMediaError(); return; }
+        destroyHls();
+        if (fallbackUrl) { videoEl.src = fallbackUrl; videoEl.addEventListener('loadeddata', markFrame, { once:true }); safePlay(); }
+        else if (onAllFailed) onAllFailed();
+      });
+      hlsInst.loadSource(manifestUrl);
+      hlsInst.attachMedia(videoEl);
+      return;
+    }
+    if (fallbackUrl) {
+      videoEl.src = fallbackUrl;
+      videoEl.addEventListener('loadeddata', markFrame, { once:true });
+      safePlay();
+      return;
+    }
+    if (onAllFailed) onAllFailed();
+  }
+
+  function extractVids(node, isShort=false) {
+    const out = [], seen = new Set();
+    (function walk(n){
+      if (!n || typeof n !== 'object') return;
+      if (Array.isArray(n)) { n.forEach(walk); return; }
+      const lock = n.shortsLockupViewModel;
+      if (lock && lock.onTap && lock.onTap.innertubeCommand && lock.onTap.innertubeCommand.reelWatchEndpoint) {
+        const id = lock.onTap.innertubeCommand.reelWatchEndpoint.videoId;
+        if (id && !seen.has(id)) {
+          seen.add(id);
+          out.push({ id, title: getTxt(lock.overlayMetadata && lock.overlayMetadata.primaryText) || 'Shorts', ch:'', dur:'Shorts', views: getTxt(lock.overlayMetadata && lock.overlayMetadata.secondaryText) });
+        }
+      }
+      const v = n.videoRenderer || n.compactVideoRenderer || n.gridVideoRenderer || n.reelItemRenderer;
+      if (v && v.videoId && !seen.has(v.videoId)) {
+        seen.add(v.videoId);
+        out.push({ id:v.videoId, title:getTxt(v.title || v.headline), ch:getTxt(v.ownerText||v.shortBylineText), dur:getTxt(v.lengthText)||(isShort?'Shorts':''), views:getTxt(v.viewCountText), pub:getTxt(v.publishedTimeText) });
+      }
+      Object.values(n).forEach(walk);
+    })(node);
+    return out;
+  }
+
+  // History / Liked (localStorage)
+  const getLS = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(_) { return []; } };
+  const setLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(_) {} };
+  const saveHistory = (item) => { const a = getLS('yt_see_hist').filter(x => x.id !== item.id); a.unshift({ ...item, t: Date.now() }); setLS('yt_see_hist', a.slice(0, 60)); };
+  const toggleLike = (item) => {
+    const a = getLS('yt_see_liked');
+    const idx = a.findIndex(x => x.id === item.id);
+    if (idx >= 0) { a.splice(idx, 1); setLS('yt_see_liked', a); return false; }
+    a.unshift(item); setLS('yt_see_liked', a.slice(0, 100)); return true;
+  };
+  const isLiked = (id) => getLS('yt_see_liked').some(x => x.id === id);
+
+  // YouTube search autocomplete
+  let ytSugT = null;
+  document.getElementById('q').addEventListener('input', (e) => {
+    const v = e.target.value.trim();
+    clearTimeout(ytSugT);
+    const box = document.getElementById('yt-sug-box');
+    if (!v || !hasGas()) { box.innerHTML = ''; return; }
+    ytSugT = setTimeout(() => {
+      gasCall('ytSuggest', v, regionKey.split('|')[1] || 'ja').then(txt => {
+        const list = (JSON.parse(txt).suggestions || []).slice(0, 8);
+        if (!list.length) { box.innerHTML = ''; return; }
+        box.innerHTML = '<div class="yt-sug">' + list.map(s => '<button type="button" onmousedown="event.preventDefault();document.getElementById(\'q\').value=\''+esc(s).replace(/\\/g,'\\\\')+'\';document.getElementById(\'yt-sug-box\').innerHTML=\'\';goHome(\''+esc(s).replace(/\\/g,'\\\\')+'\',true)">🔍 <span>'+esc(s)+'</span></button>').join('') + '</div>';
+      }).catch(() => {});
+    }, 150);
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (!document.getElementById('yt-sug-wrap').contains(e.target)) document.getElementById('yt-sug-box').innerHTML = '';
+  });
+
+  const CATEGORIES = [
+    ['trend','すべて','急上昇 トレンド 人気動画'],
+    ['music','音楽','音楽 MV 最新 人気'],
+    ['gaming','ゲーム','ゲーム実況 人気'],
+    ['anime','アニメ','アニメ 公式 PV'],
+    ['live','ライブ','ライブ配信'],
+    ['tech','テクノロジー','ガジェット テクノロジー'],
+    ['sports','スポーツ','スポーツ ハイライト'],
+    ['news','ニュース','ニュース 最新']
+  ];
+
+  window.goHome = async function(catOrQuery='trend', isSearch=false) {
+    destroyHls(); curRoute = 'home'; setChromeForRoute('home');
+    let query = catOrQuery;
+    if (!isSearch) {
+      curCat = catOrQuery;
+      const hit = CATEGORIES.find(c => c[0] === catOrQuery);
+      query = hit ? hit[2] : CATEGORIES[0][2];
+    }
+    const chipsHtml = !isSearch
+      ? '<div class="chips">' + CATEGORIES.map(c => '<button class="chip '+(curCat===c[0]?'active':'')+'" onclick="goHome(\''+c[0]+'\')">'+esc(c[1])+'</button>').join('') + '<button class="chip" onclick="openShorts()">ショート</button></div>'
+      : '<div class="card-meta" style="padding:14px 0 6px">「<b style="color:var(--tx)">'+esc(query)+'</b>」の検索結果</div>';
+    app.innerHTML = chipsHtml + '<div class="grid">' + Array.from({length:8}).map(()=>'<div class="skel"><div class="thumb"></div><div style="height:14px;width:85%;background:var(--el);border-radius:4px;margin-top:10px"></div></div>').join('') + '</div>';
+    try {
+      const data = await ytApi('search', { query, params:'EgIQAQ==' }, 'WEB');
+      const list = extractVids(data);
+      app.innerHTML = chipsHtml + '<div class="grid">' + list.map(v =>
+        '<button class="card" onclick="openWatch(\''+esc(v.id)+'\')">' +
+          '<div class="thumb"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/hqdefault.jpg" loading="lazy" referrerpolicy="no-referrer">' + (v.dur?'<span class="dur">'+esc(v.dur)+'</span>':'') + '</div>' +
+          '<div class="card-title">'+esc(v.title)+'</div>' +
+          '<div class="card-meta">'+esc(v.ch)+(v.views?' · '+esc(v.views):'')+(v.pub?' · '+esc(v.pub):'')+'</div>' +
+        '</button>'
+      ).join('') + '</div>';
+    } catch(_) {
+      app.innerHTML = chipsHtml + '<p class="card-meta" style="padding:32px;text-align:center">動画の取得に失敗しました。</p>';
+    }
+  };
+
+  window.doSearch = function(e) {
+    e.preventDefault();
+    const q = document.getElementById('q').value.trim();
+    if (!q) return;
+    document.getElementById('yt-sug-box').innerHTML = '';
+    const m = q.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/) || (/^[A-Za-z0-9_-]{11}$/.test(q) ? [q, q] : null);
+    if (m) { openWatch(m[1]); return; }
+    goHome(q, true);
+  };
+
+  window.openHistory = function() {
+    destroyHls(); curRoute = 'history'; setChromeForRoute('history');
+    const list = getLS('yt_see_hist');
+    app.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:18px 0 12px;border-bottom:1px solid var(--bd)"><h2>視聴履歴</h2>' +
+      (list.length ? '<button class="pill" onclick="localStorage.removeItem(\'yt_see_hist\');openHistory()">履歴をすべて削除</button>' : '') + '</div>' +
+      (list.length ? '<div class="grid" style="margin-top:16px">' + list.map(v => '<button class="card" onclick="openWatch(\''+esc(v.id)+'\')"><div class="thumb"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/hqdefault.jpg" referrerpolicy="no-referrer"></div><div class="card-title">'+esc(v.title)+'</div><div class="card-meta">'+esc(v.ch||'')+'</div></button>').join('') + '</div>' : '<p class="card-meta" style="padding:40px;text-align:center">視聴履歴はまだありません。</p>');
+  };
+
+  window.openLiked = function() {
+    destroyHls(); curRoute = 'liked'; setChromeForRoute('liked');
+    const list = getLS('yt_see_liked');
+    app.innerHTML = '<div style="padding:18px 0 12px;border-bottom:1px solid var(--bd)"><h2>高く評価した動画</h2></div>' +
+      (list.length ? '<div class="grid" style="margin-top:16px">' + list.map(v => '<button class="card" onclick="openWatch(\''+esc(v.id)+'\')"><div class="thumb"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/hqdefault.jpg" referrerpolicy="no-referrer"></div><div class="card-title">'+esc(v.title)+'</div><div class="card-meta">'+esc(v.ch||'')+'</div></button>').join('') + '</div>' : '<p class="card-meta" style="padding:40px;text-align:center">高く評価した動画はまだありません。</p>');
+  };
+
+  window.openWatch = async function(id) {
+    destroyHls(); curRoute = 'watch'; setChromeForRoute('watch');
+    window.scrollTo(0, 0);
+    app.innerHTML = '<div class="watch"><div><div class="player"><video id="v" controls autoplay playsinline poster="https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/hqdefault.jpg"></video></div><div class="row-btns"><span class="card-meta">標準HLS</span><button class="pill" onclick="openWatch(\''+esc(id)+'\')">再取得</button><button class="pill" id="wlike">👍 高評価</button><button class="pill see-font-sm" onclick="openSeeWithUrl(\'https://www.youtube.com/watch?v='+esc(id)+'\')">see</button></div><h2 id="wt" style="margin-top:12px;font-size:19px">読み込み中...</h2><div class="card-meta" id="wm"></div><div class="desc hidden" id="wd"></div><div id="wcmt" style="margin-top:20px"></div></div><div id="wrel"><p class="card-meta">関連動画を取得中...</p></div></div>';
+    const [hit, next] = await Promise.all([resolvePlayer(id), ytApi('next', { videoId: id }, 'WEB').catch(() => null)]);
+    if (curRoute !== 'watch') return;
+    const sd = (hit && hit.p && hit.p.streamingData) || {};
+    const vd = (hit && hit.p && hit.p.videoDetails) || {};
+    const fb = (sd.formats && sd.formats[0] && sd.formats[0].url) || '';
+    const title = vd.title || id;
+    document.getElementById('wt').textContent = title;
+    document.getElementById('wm').textContent = (vd.author || '') + (vd.viewCount ? ' · ' + Number(vd.viewCount).toLocaleString('ja-JP') + ' 回視聴' : '');
+    if (vd.shortDescription) { const wd = document.getElementById('wd'); wd.classList.remove('hidden'); wd.textContent = vd.shortDescription; }
+    const item = { id, title, ch: vd.author || '' };
+    saveHistory(item);
+    const lb = document.getElementById('wlike');
+    const syncLike = () => { lb.classList.toggle('active', isLiked(id)); lb.textContent = isLiked(id) ? '👍 高評価済み' : '👍 高評価'; };
+    syncLike(); lb.onclick = () => { toggleLike(item); syncLike(); };
+    playOriginalFileHls(document.getElementById('v'), sd.hlsManifestUrl || '', fb);
+
+    if (next) {
+      const rel = extractVids(next).filter(x => x.id !== id).slice(0, 18);
+      document.getElementById('wrel').innerHTML = rel.map(v => '<button class="rel-card" onclick="openWatch(\''+esc(v.id)+'\')"><div class="rel-thumb"><img src="https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/hqdefault.jpg" loading="lazy" referrerpolicy="no-referrer"></div><div><div class="card-title" style="margin-top:0;font-size:13px">'+esc(v.title)+'</div><div class="card-meta">'+esc(v.ch)+'</div></div></button>').join('') || '<p class="card-meta">関連動画なし</p>';
+    }
+    loadCommentsBox(id, 'wcmt');
+  };
+
+  function loadCommentsBox(vid, elId) {
+    const box = document.getElementById(elId); if (!box) return;
+    box.innerHTML = '<p class="card-meta">コメント取得中...</p>';
+    if (!hasGas()) { box.innerHTML = '<p class="card-meta">GAS環境でコメントを取得できます。</p>'; return; }
+    const [gl='JP', hl='ja'] = regionKey.split('|');
+    gasCall('ytShortsCommentsOnly', vid, gl, hl, '').then(txt => {
+      try {
+        const j = JSON.parse(txt);
+        const muts = (j.frameworkUpdates && j.frameworkUpdates.entityBatchUpdate && j.frameworkUpdates.entityBatchUpdate.mutations) || [];
+        const list = muts.map(m => m.payload && m.payload.commentEntityPayload).filter(Boolean);
+        box.innerHTML = '<h3 style="font-size:14px;margin-bottom:8px">コメント</h3>' + (list.map(c =>
+          '<div class="cmt"><div class="cmt-av">'+esc((c.author.displayName||'?').replace(/^@/,'').slice(0,1))+'</div><div><b style="font-size:12px">'+esc(c.author.displayName||'')+'</b><p style="font-size:13px;margin-top:2px;line-height:1.45">'+esc(c.properties.content.content||'')+'</p></div></div>'
+        ).join('') || '<p class="card-meta">コメントなし</p>');
+      } catch(_) { box.innerHTML = '<p class="card-meta">コメント取得エラー</p>'; }
+    }).catch(() => { box.innerHTML = '<p class="card-meta">コメント取得エラー</p>'; });
+  }
+
+  // SHORTS (Original file HLS + poster frame guard + wheel/swipe/↑↓ + comments-only drawer)
+  let shortsList = [], shortsIdx = 0, shortsMuted = false, shortsCmtOpen = false, wheelLock = false;
+  window.openShorts = async function() {
+    destroyHls(); curRoute = 'shorts'; setChromeForRoute('shorts');
+    app.innerHTML = '<div class="shorts-stage"><div class="shorts-box skel"></div></div>';
+    const d = await ytApi('search', { query:'#shorts 人気 日本' }, 'WEB').catch(() => null);
+    shortsList = d ? extractVids(d, true) : [];
+    shortsIdx = 0;
+    renderShort();
+  };
+  window.navShort = function(delta) {
+    const next = Math.max(0, Math.min(shortsList.length - 1, shortsIdx + delta));
+    if (next !== shortsIdx) { shortsIdx = next; renderShort(); }
+  };
+  window.renderShort = async function() {
+    if (curRoute !== 'shorts') return;
+    const s = shortsList[shortsIdx];
+    if (!s) { app.innerHTML = '<div class="shorts-stage"><p class="card-meta">ショートが見つかりませんでした。</p></div>'; return; }
+    const thumb = 'https://i.ytimg.com/vi/'+encodeURIComponent(s.id)+'/hqdefault.jpg';
+    app.innerHTML =
+      '<div class="shorts-stage" id="ss">' +
+        '<div class="shorts-box" id="sbox">' +
+          '<video id="sv" autoplay loop playsinline poster="'+thumb+'" '+(shortsMuted?'muted':'')+'></video>' +
+          '<div class="shorts-poster" id="sposter"><img src="'+thumb+'" referrerpolicy="no-referrer"><div class="spin"></div><span>HLS読み込み中...</span></div>' +
+          '<div class="shorts-scrim"><div style="font-size:12px;opacity:.85">'+esc(s.ch||'Shorts')+'</div><div style="font-size:14px;font-weight:600;margin-top:4px">'+esc(s.title)+'</div></div>' +
+        '</div>' +
+        '<div class="shorts-rail">' +
+          '<button class="round-btn" onclick="shortsToggleMute(this)">'+(shortsMuted?'🔇':'🔊')+'</button>' +
+          '<button class="round-btn" onclick="shortsToggleCmt()">💬</button>' +
+          '<button class="round-btn" onclick="openWatch(\''+esc(s.id)+'\')">↗</button>' +
+        '</div>' +
+        (shortsCmtOpen ? '<div class="cmt-drawer"><div style="display:flex;justify-content:space-between;align-items:center"><b>コメント</b><button class="icon-btn" onclick="shortsToggleCmt()">×</button></div><div id="scmt"></div></div>' : '') +
+        '<div class="shorts-arrows">' +
+          '<button class="round-btn" '+(shortsIdx===0?'disabled':'')+' onclick="navShort(-1)">↑</button>' +
+          '<button class="round-btn" '+(shortsIdx>=shortsList.length-1?'disabled':'')+' onclick="navShort(1)">↓</button>' +
+        '</div>' +
+      '</div>';
+    const stage = document.getElementById('ss');
+    stage.addEventListener('wheel', (e) => {
+      if (shortsCmtOpen || Math.abs(e.deltaY) < 24 || wheelLock) return;
+      wheelLock = true; navShort(e.deltaY > 0 ? 1 : -1);
+      setTimeout(() => { wheelLock = false; }, 420);
+    }, { passive:true });
+    let ty = null;
+    stage.addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive:true });
+    stage.addEventListener('touchend', (e) => {
+      if (shortsCmtOpen || ty === null) return;
+      const diff = ty - e.changedTouches[0].clientY; ty = null;
+      if (Math.abs(diff) >= 50) navShort(diff > 0 ? 1 : -1);
+    }, { passive:true });
+    if (shortsCmtOpen) loadCommentsBox(s.id, 'scmt');
+
+    // Prefetch next Short stream in background
+    const nxt = shortsList[shortsIdx + 1];
+    if (nxt) resolvePlayer(nxt.id).catch(() => {});
+
+    const hit = await resolvePlayer(s.id);
+    if (curRoute !== 'shorts' || shortsList[shortsIdx].id !== s.id) return;
+    const sv = document.getElementById('sv');
+    const poster = document.getElementById('sposter');
+    const hidePoster = () => { if (poster) poster.remove(); };
+    const embedFallback = () => {
+      const box = document.getElementById('sbox');
+      if (!box) return;
+      hidePoster();
+      const oldV = document.getElementById('sv'); if (oldV) oldV.remove();
+      const ifr = document.createElement('iframe');
+      ifr.src = 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(s.id)+'?autoplay=1&playsinline=1&loop=1&playlist='+encodeURIComponent(s.id)+'&rel=0&mute='+(shortsMuted?1:0);
+      ifr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      ifr.allowFullscreen = true;
+      box.prepend(ifr);
+    };
+    const sd = (hit && hit.p && hit.p.streamingData) || {};
+    const fb = (sd.formats && sd.formats[0] && sd.formats[0].url) || '';
+    if (sv && (sd.hlsManifestUrl || fb)) {
+      const wd = setTimeout(() => { if (sv && sv.videoWidth === 0 && sv.readyState < 2) embedFallback(); }, 8000);
+      playOriginalFileHls(sv, sd.hlsManifestUrl || '', fb, () => { clearTimeout(wd); hidePoster(); }, () => { clearTimeout(wd); embedFallback(); });
+    } else {
+      embedFallback();
+    }
+  };
+  window.shortsToggleMute = function(btn) { shortsMuted = !shortsMuted; const v = document.getElementById('sv'); if (v) v.muted = shortsMuted; btn.textContent = shortsMuted ? '🔇' : '🔊'; };
+  window.shortsToggleCmt = function() { shortsCmtOpen = !shortsCmtOpen; renderShort(); };
+  window.addEventListener('keydown', (e) => {
+    if (curRoute !== 'shorts' || e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); navShort(1); }
+    if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); navShort(-1); }
+  });
+
+  // =========================================================================
+  // NICONICO VIDEO (Custom GAS APIs + Domand HLS Loader + Danmaku Comments)
+  // =========================================================================
+  let nicoCat = 'ranking', nicoSort = 'view', nicoQ = '', nicoWatchId = '', nicoCommentsList = [], nicoDanmakuOn = true, nicoShownIds = new Set(), nicoLastMs = 0;
+
+  function makeGasNicoHlsLoader(sid) {
+    return class GasNicoLoader {
+      constructor() { this.aborted = false; this.stats = { trequest:0, tfirst:0, tload:0, loaded:0, total:0, loading:{start:0,first:0,end:0}, parsing:{start:0,end:0}, buffering:{start:0,first:0,end:0} }; }
+      abort() { this.aborted = true; }
+      destroy() { this.aborted = true; }
+      load(context, _config, callbacks) {
+        this.stats.trequest = performance.now();
+        const isText = context.responseType === 'text' || /\.m3u8(\?|$)/i.test(context.url);
+        if (isText) {
+          gasCall('nicoFetchText', sid, context.url).then(text => {
+            if (this.aborted) return;
+            this.stats.tfirst = this.stats.tload = performance.now();
+            this.stats.loaded = this.stats.total = text.length;
+            callbacks.onSuccess({ url: context.url, data: text }, this.stats, context);
+          }).catch(err => { if (!this.aborted) callbacks.onError({ code: 502, text: String(err) }, context); });
+        } else {
+          gasCall('nicoFetchBase64', sid, context.url).then(raw => {
+            if (this.aborted) return;
+            const parsed = JSON.parse(raw);
+            const bin = atob(parsed.b64);
+            const buf = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+            this.stats.tfirst = this.stats.tload = performance.now();
+            this.stats.loaded = this.stats.total = buf.byteLength;
+            callbacks.onSuccess({ url: context.url, data: buf.buffer }, this.stats, context);
+          }).catch(err => { if (!this.aborted) callbacks.onError({ code: 502, text: String(err) }, context); });
+        }
+      }
+    };
+  }
+
+  window.openNico = async function(watchId='') {
+    destroyHls(); curRoute = 'nico'; nicoWatchId = watchId; setChromeForRoute('nico');
+    if (watchId) { renderNicoWatch(watchId); return; }
+    const cats = [['ranking','総合人気'],['vocaloid','ボカロ'],['game','ゲーム'],['anime','アニメ'],['music','音楽'],['entame','エンタメ'],['tech','技術']];
+    app.innerHTML =
+      '<div class="nico-head">' +
+        '<div style="display:flex;align-items:center;gap:10px"><h1 style="font-size:19px">ニコニコ動画</h1><span class="pill" style="height:24px;font-size:10px">HLS + 独自API</span></div>' +
+        '<form onsubmit="event.preventDefault();nicoSearchSubmit(document.getElementById(\'nq\').value)" style="display:flex;gap:8px;flex:1;max-width:440px">' +
+          '<input id="nq" class="omni" value="'+esc(nicoQ)+'" placeholder="キーワード または sm番号 / URL..."><button class="pill active" type="submit">検索</button>' +
+        '</form>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:14px">' +
+        '<div style="display:flex;gap:8px;overflow-x:auto">' + cats.map(c => '<button class="chip '+(!nicoQ&&nicoCat===c[0]?'active':'')+'" onclick="nicoSetCat(\''+c[0]+'\')">'+c[1]+'</button>').join('') + '</div>' +
+        '<select class="pill" onchange="nicoSort=this.value;openNico()"><option value="view" '+(nicoSort==='view'?'selected':'')+'>再生数順</option><option value="comment" '+(nicoSort==='comment'?'selected':'')+'>コメント数順</option><option value="mylist" '+(nicoSort==='mylist'?'selected':'')+'>マイリスト順</option><option value="new" '+(nicoSort==='new'?'selected':'')+'>新着順</option></select>' +
+      '</div><div id="nico-grid"><p class="card-meta" style="padding:28px">読み込み中...</p></div>';
+    if (!hasGas()) { document.getElementById('nico-grid').innerHTML = '<p class="card-meta" style="padding:28px">GASウェブアプリ環境で動作します。</p>'; return; }
+    try {
+      const txt = nicoQ ? await gasCall('nicoSearch', nicoQ, nicoSort, 0) : await gasCall('nicoFeed', nicoCat, nicoSort);
+      const list = JSON.parse(txt).videos || [];
+      document.getElementById('nico-grid').innerHTML = '<div class="grid">' + list.map(v =>
+        '<button class="card" onclick="openNico(\''+esc(v.id)+'\')">' +
+          '<div class="thumb"><img src="'+esc(v.thumbnail)+'" loading="lazy" referrerpolicy="no-referrer">' + (v.durationSeconds?'<span class="dur">'+fmtDur(v.durationSeconds)+'</span>':'') + '</div>' +
+          '<div class="card-title">'+esc(v.title)+'</div>' +
+          '<div class="card-meta">再生 '+fmtCnt(v.views)+' · コメ '+fmtCnt(v.comments)+' · マイ '+fmtCnt(v.mylists)+'</div>' +
+        '</button>'
+      ).join('') + '</div>';
+    } catch(_) { document.getElementById('nico-grid').innerHTML = '<p class="card-meta" style="padding:28px">ニコニコ一覧の取得に失敗しました。</p>'; }
+  };
+  window.nicoSetCat = function(c) { nicoQ = ''; nicoCat = c; openNico(); };
+  window.nicoSearchSubmit = function(raw) {
+    raw = String(raw||'').trim();
+    const m = raw.match(/^(?:sm|so|nm|nl)\d{1,12}$/i) || raw.match(/nicovideo\.jp\/watch\/((?:sm|so|nm|nl)?\d{1,12})/i);
+    if (m) { openNico((m[1]||m[0]).toLowerCase()); return; }
+    nicoQ = raw; openNico();
+  };
+
+  async function renderNicoWatch(id) {
+    nicoCommentsList = []; nicoShownIds.clear(); nicoLastMs = 0;
+    app.innerHTML =
+      '<div class="nico-head"><button class="pill" onclick="openNico(\'\')">← 一覧</button><span class="mono card-meta">'+esc(id)+'</span></div>' +
+      '<div class="watch" style="padding-top:0"><div>' +
+        '<div class="player"><video id="nv" controls playsinline></video><div class="nico-danmaku-layer" id="ndm"></div></div>' +
+        '<div class="row-btns"><button class="pill '+(nicoDanmakuOn?'active':'')+'" id="ndm-btn" onclick="nicoDanmakuOn=!nicoDanmakuOn;this.classList.toggle(\'active\',nicoDanmakuOn);this.textContent=\'弾幕 \'+(nicoDanmakuOn?\'ON\':\'OFF\');document.getElementById(\'ndm\').innerHTML=\'\'">弾幕 '+(nicoDanmakuOn?'ON':'OFF')+'</button><span id="nq-wrap"></span><button class="pill" onclick="loadNicoHls(\''+esc(id)+'\',\'\')">再取得</button></div>' +
+        '<h2 id="nt" style="margin-top:12px;font-size:19px">読み込み中...</h2><div class="card-meta" id="nm"></div><div id="ntags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"></div><div class="desc" id="ndesc"></div>' +
+      '</div><div class="nico-cmt-panel"><div style="padding:10px 12px;border-bottom:1px solid var(--bd);font-size:12px;font-weight:700" id="ncmt-h">コメント</div><div class="nico-cmt-list" id="ncmt-l"><p class="card-meta" style="padding:16px">取得中...</p></div></div></div>';
+    if (!hasGas()) return;
+
+    gasCall('nicoWatch', id).then(txt => {
+      if (nicoWatchId !== id) return;
+      const d = JSON.parse(txt);
+      document.getElementById('nt').textContent = d.title;
+      document.getElementById('nm').textContent = (d.owner.name||'') + ' · 再生 ' + fmtCnt(d.views) + ' · コメ ' + fmtCnt(d.comments) + ' · マイ ' + fmtCnt(d.mylists) + ' · いいね ' + fmtCnt(d.likes);
+      document.getElementById('ntags').innerHTML = (d.tags||[]).map(t => '<button class="nico-tag" onclick="nicoQ=\''+esc(t).replace(/\\/g,'\\\\')+'\';openNico(\'\')">#'+esc(t)+'</button>').join('');
+      document.getElementById('ndesc').textContent = d.description || '概要はありません。';
+      const nv = document.getElementById('nv'); if (nv && d.thumbnail) nv.poster = d.thumbnail;
+    }).catch(() => {});
+
+    gasCall('nicoComments', id).then(txt => {
+      if (nicoWatchId !== id) return;
+      nicoCommentsList = JSON.parse(txt).comments || [];
+      document.getElementById('ncmt-h').textContent = 'コメント (' + nicoCommentsList.length.toLocaleString('ja-JP') + ')';
+      document.getElementById('ncmt-l').innerHTML = nicoCommentsList.slice(0, 250).map(c =>
+        '<button class="nico-cmt-btn" onclick="nicoSeek('+c.vposMs+')"><span class="mono card-meta" style="flex-shrink:0">'+fmtDur(c.vposMs/1000)+'</span><span>'+esc(c.body)+'</span></button>'
+      ).join('') || '<p class="card-meta" style="padding:16px">コメントなし</p>';
+    }).catch(() => { document.getElementById('ncmt-l').innerHTML = '<p class="card-meta" style="padding:16px">コメント取得エラー</p>'; });
+
+    const nv = document.getElementById('nv');
+    nv.addEventListener('timeupdate', () => {
+      if (!nicoDanmakuOn || !nicoCommentsList.length) return;
+      const nowMs = Math.floor(nv.currentTime * 1000);
+      const layer = document.getElementById('ndm'); if (!layer) return;
+      if (nowMs < nicoLastMs - 1200 || nowMs > nicoLastMs + 3000) { nicoShownIds.clear(); layer.innerHTML = ''; }
+      const fromMs = nicoLastMs; nicoLastMs = nowMs;
+      let added = 0;
+      for (const c of nicoCommentsList) {
+        if (c.vposMs > nowMs) break;
+        if (c.vposMs >= fromMs - 150 && !nicoShownIds.has(c.id)) {
+          nicoShownIds.add(c.id);
+          const el = document.createElement('div');
+          el.className = 'nico-flow';
+          el.textContent = c.body;
+          el.style.color = c.color || '#fff';
+          el.style.fontSize = c.size === 'big' ? '22px' : c.size === 'small' ? '13px' : '17px';
+          el.style.top = (6 + Math.floor(Math.random() * 10) * 8.5) + '%';
+          layer.appendChild(el);
+          setTimeout(() => el.remove(), 5100);
+          if (++added >= 5) break;
+        }
+      }
+    });
+    loadNicoHls(id, '');
+  }
+  window.nicoSeek = function(ms) {
+    const v = document.getElementById('nv'); if (!v) return;
+    v.currentTime = Math.max(0, ms / 1000); nicoShownIds.clear();
+    const l = document.getElementById('ndm'); if (l) l.innerHTML = '';
+    v.play().catch(()=>{});
+  };
+  window.loadNicoHls = async function(id, vq) {
+    try {
+      const info = JSON.parse(await gasCall('nicoStream', id, vq, ''));
+      if (nicoWatchId !== id) return;
+      const qw = document.getElementById('nq-wrap');
+      if (qw && info.videoQualities && info.videoQualities.length) {
+        qw.innerHTML = '<select class="pill" onchange="loadNicoHls(\''+esc(id)+'\',this.value)">' + info.videoQualities.map(q => '<option value="'+esc(q.id)+'" '+(q.id===info.activeVideoId?'selected':'')+'>'+esc(q.label)+'</option>').join('') + '</select>';
+      }
+      const nv = document.getElementById('nv'); if (!nv || !window.Hls || !Hls.isSupported()) return;
+      destroyHls();
+      hlsInst = new Hls({ loader: makeGasNicoHlsLoader(info.sessionId) });
+      hlsInst.on(Hls.Events.MANIFEST_PARSED, () => { nv.play().catch(()=>{}); });
+      hlsInst.loadSource(info.contentUrl);
+      hlsInst.attachMedia(nv);
+    } catch(err) { toast('ニコニコHLS取得失敗: ' + (err && err.message || err)); }
+  };
+
+  // =========================================================================
+  // see PROXY (Full-screen, YouTube header completely hidden)
+  // =========================================================================
+  let seeTabs = [], seeActiveId = '', seePct = 0, seeProgTimer = null, seeSugList = [], seeSugIdx = -1, seeSugSrc = '', seeSugTimer = null;
+  const newSeeTab = () => ({ id:'t'+Date.now()+Math.random().toString(36).slice(2,5), title:'新しいタブ', mode:'home', input:'', query:'', url:'', page:1, hist:[], hi:-1 });
+  const curSeeTab = () => seeTabs.find(t => t.id === seeActiveId) || seeTabs[0];
+  const isUrlLike = (s) => { s=String(s||'').trim(); return /^https?:\/\//i.test(s) || (/^[a-z0-9-]+(\.[a-z0-9-]+)+([/:?#].*)?$/i.test(s) && !s.includes(' ')); };
+
+  function setProgress(pct, show=true) {
+    seePct = pct;
+    const tr = document.getElementById('see-prog-t'), fl = document.getElementById('see-prog-f'), lb = document.getElementById('see-pct');
+    if (tr) tr.classList.toggle('show', show);
+    if (fl) fl.style.width = pct + '%';
+    if (lb) lb.textContent = show ? (pct + '%') : '';
+  }
+  function startSeeProg() {
+    if (seeProgTimer) clearInterval(seeProgTimer);
+    const t0 = performance.now(); setProgress(10, true);
+    seeProgTimer = setInterval(() => {
+      const p = Math.min(92, Math.round(10 + 82 * (1 - Math.exp(-(performance.now()-t0)/900))));
+      if (p > seePct) setProgress(p, true);
+    }, 90);
+  }
+  function doneSeeProg() {
+    if (seeProgTimer) { clearInterval(seeProgTimer); seeProgTimer = null; }
+    setProgress(100, true); setTimeout(() => setProgress(0, false), 340);
+  }
+
+  window.openSee = function() {
+    destroyHls(); curRoute = 'see'; setChromeForRoute('see');
+    if (!seeTabs.length) { const t = newSeeTab(); seeTabs=[t]; seeActiveId=t.id; }
+    renderSee();
+  };
+  window.openSeeWithUrl = function(url) { openSee(); seeOpenUrl(url, 'web'); };
+
+  window.renderSee = function() {
+    const t = curSeeTab();
+    app.innerHTML =
+      '<div class="see-shell proxy-font">' +
+        '<div class="see-chrome">' +
+          '<div class="see-tabs">' +
+            seeTabs.map(tab => '<div class="see-tab '+(tab.id===t.id?'active':'')+'" onclick="seeSwitchTab(\''+tab.id+'\')"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(tab.title)+'</span><span onclick="event.stopPropagation();closeSeeTab(\''+tab.id+'\')" style="opacity:.6">×</span></div>').join('') +
+            '<button class="icon-btn" onclick="seeAddTab()">+</button>' +
+            '<button class="see-back-yt" onclick="goHome(\'trend\')">← YouTube</button>' +
+          '</div>' +
+          '<div class="see-bar">' +
+            '<button class="icon-btn" onclick="seeBack()">←</button>' +
+            '<button class="icon-btn" onclick="seeHome()">⌂</button>' +
+            '<div class="omni-wrap"><form onsubmit="event.preventDefault();seeSubmit(document.getElementById(\'see-omni\').value)"><input id="see-omni" class="omni" value="'+esc(t.input)+'" placeholder="DuckDuckGo で検索、または URL を入力..." autocomplete="off"></form><div id="sug-omni"></div></div>' +
+            '<span id="see-pct" class="mono" style="font-size:11px;color:var(--sub)"></span>' +
+            ((t.mode==='web'||t.mode==='reader') ? '<button class="pill '+(t.mode==='web'?'active':'')+'" onclick="seeOpenUrl(window._curSeeUrl(),\'web\')">標準</button><button class="pill '+(t.mode==='reader'?'active':'')+'" onclick="seeOpenUrl(window._curSeeUrl(),\'reader\')">リーダー</button>' : '') +
+            '<select class="pill" onchange="document.title=this.value" style="outline:none"><option value="YouTube & see">偽装なし</option><option value="無題のドキュメント - Google ドキュメント">Google Docs</option><option value="ホーム - Classroom">Classroom</option><option value="マイドライブ - Google ドライブ">Drive</option><option value="電卓">電卓</option></select>' +
+          '</div>' +
+          '<div class="prog-track" id="see-prog-t"><div class="prog-fill" id="see-prog-f"></div></div>' +
+        '</div>' +
+        '<div class="see-body" id="see-body"></div>' +
+      '</div>';
+
+    bindSuggest(document.getElementById('see-omni'), 'omni');
+    const body = document.getElementById('see-body');
+    if (t.mode === 'home') {
+      body.innerHTML =
+        '<div class="see-home">' +
+          '<div class="see-font see-hero">see</div>' +
+          '<div class="see-sub"><i></i><span>DuckDuckGo · Web Viewer</span><i></i></div>' +
+          '<div class="see-search-wrap">' +
+            '<form class="see-search-box" onsubmit="event.preventDefault();seeSubmit(document.getElementById(\'see-hq\').value)">' +
+              '<input id="see-hq" placeholder="DuckDuckGo で検索、または URL を入力" autocomplete="off">' +
+              '<button class="see-go" type="submit">検索 →</button>' +
+            '</form>' +
+            '<div id="sug-home"></div>' +
+          '</div>' +
+          '<div class="bms">' +
+            '<button class="bm" onclick="document.getElementById(\'see-hq\').focus()"><div class="bm-code see-font-sm">DD</div><div class="bm-name">DuckDuckGo</div><div class="bm-desc">プライバシー検索</div></button>' +
+            '<button class="bm" onclick="goHome(\'trend\')"><div class="bm-code see-font-sm">YT</div><div class="bm-name">YouTube</div><div class="bm-desc">動画ホームを開く</div></button>' +
+            '<button class="bm" onclick="seeOpenUrl(\'https://ja.wikipedia.org/\',\'web\')"><div class="bm-code see-font-sm">WK</div><div class="bm-name">Wikipedia</div><div class="bm-desc">フリー百科事典</div></button>' +
+            '<button class="bm" onclick="seeOpenUrl(\'https://news.yahoo.co.jp/\',\'web\')"><div class="bm-code see-font-sm">YN</div><div class="bm-name">Yahooニュース</div><div class="bm-desc">最新ニュース・速報</div></button>' +
+          '</div>' +
+        '</div>';
+      bindSuggest(document.getElementById('see-hq'), 'home');
+    } else if (t.mode === 'search') {
+      body.innerHTML = '<div class="res-wrap" id="see-res"><p class="card-meta">検索中...</p></div>';
+      startSeeProg();
+      gasCall('seeDdgSearch', t.query, t.page).then(txt => {
+        doneSeeProg();
+        const d = JSON.parse(txt), wrap = document.getElementById('see-res'); if (!wrap) return;
+        wrap.innerHTML =
+          '<div style="border-bottom:1px solid var(--bd);padding-bottom:12px;margin-bottom:20px;display:flex;align-items:baseline;gap:12px"><span class="see-font-sm" style="font-size:20px">see</span><span class="card-meta">「'+esc(t.query)+'」の検索結果</span></div>' +
+          (d.instantAbstract ? '<div class="desc" style="margin-bottom:22px"><b>'+esc(d.instantTitle)+'</b><p style="margin-top:6px">'+esc(d.instantAbstract)+'</p></div>' : '') +
+          (d.results.map(r => '<div class="res-item"><div class="res-dom mono">'+esc(r.domain)+'</div><button class="res-title" onclick="seeOpenUrl(\''+esc(r.url)+'\',\'web\')">'+esc(r.title)+'</button><div class="res-snip">'+esc(r.snippet)+'</div><div style="margin-top:6px"><button class="pill" style="height:26px;font-size:11px" onclick="seeOpenUrl(\''+esc(r.url)+'\',\'web\')">標準表示</button> <button class="pill" style="height:26px;font-size:11px" onclick="seeOpenUrl(\''+esc(r.url)+'\',\'reader\')">リーダー表示</button></div></div>').join('') || '<p class="card-meta">結果が見つかりませんでした。</p>');
+      }).catch(() => { doneSeeProg(); toast('検索に失敗しました'); });
+    } else if (t.mode === 'reader') {
+      body.innerHTML = '<div class="res-wrap" id="see-rdr"><p class="card-meta">リーダー表示を読み込み中...</p></div>';
+      startSeeProg();
+      gasCall('seeReader', t.url).then(txt => {
+        doneSeeProg();
+        const d = JSON.parse(txt), wrap = document.getElementById('see-rdr'); if (!wrap) return;
+        wrap.innerHTML = '<h1 style="font-size:24px;margin-bottom:6px">'+esc(d.title)+'</h1><div class="card-meta mono" style="margin-bottom:18px">'+esc(d.url)+'</div><hr style="border:0;border-top:1px solid var(--bd);margin-bottom:18px">' +
+          (d.paragraphs.map(p => '<p style="font-size:15px;line-height:1.9;margin-bottom:16px">'+esc(p)+'</p>').join('') || '<p class="card-meta">本文を抽出できませんでした。</p>');
+      }).catch(() => { doneSeeProg(); toast('リーダー取得に失敗しました'); });
+    } else if (t.mode === 'web') {
+      body.innerHTML = '<div id="see-fw" style="height:100%;background:#fff"></div>';
+      startSeeProg();
+      gasCall('seeWebProxy', t.url).then(txt => {
+        doneSeeProg();
+        const d = JSON.parse(txt), fw = document.getElementById('see-fw'); if (!fw) return;
+        const f = document.createElement('iframe');
+        f.style.cssText = 'width:100%;height:100%;border:0;background:#fff';
+        f.setAttribute('sandbox','allow-scripts allow-forms allow-popups');
+        f.srcdoc = d.body;
+        fw.innerHTML = ''; fw.appendChild(f);
+      }).catch(() => { doneSeeProg(); toast('ページ取得に失敗しました'); });
+    }
+  };
+  window._curSeeUrl = () => curSeeTab().url;
+  window.seeSwitchTab = (id) => { seeActiveId = id; renderSee(); };
+  window.seeAddTab = () => { const n = newSeeTab(); seeTabs.push(n); seeActiveId = n.id; renderSee(); };
+
+  function bindSuggest(input, src) {
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const q = input.value.trim(); clearTimeout(seeSugTimer);
+      if (!q || isUrlLike(q)) { seeSugList=[]; renderSug(src); return; }
+      seeSugTimer = setTimeout(() => {
+        gasCall('seeDdgSuggest', q).then(txt => {
+          seeSugList = JSON.parse(txt).suggestions || []; seeSugIdx = -1; seeSugSrc = src; renderSug(src);
+        }).catch(() => {});
+      }, 120);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (!seeSugList.length || seeSugSrc !== src) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); seeSugIdx = (seeSugIdx + 1) % seeSugList.length; renderSug(src); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); seeSugIdx = seeSugIdx <= 0 ? seeSugList.length - 1 : seeSugIdx - 1; renderSug(src); }
+      else if (e.key === 'Enter' && seeSugIdx >= 0) { e.preventDefault(); seeSubmit(seeSugList[seeSugIdx]); }
+      else if (e.key === 'Escape') { seeSugList=[]; renderSug(src); }
+    });
+  }
+  function renderSug(src) {
+    const el = document.getElementById('sug-' + src); if (!el) return;
+    if (!seeSugList.length) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="sug-box">' + seeSugList.map((s,i) => '<button type="button" class="sug-item '+(i===seeSugIdx?'active':'')+'" onmousedown="event.preventDefault();seeSubmit(\''+esc(s).replace(/\\/g,'\\\\')+'\')"><span>'+esc(s)+'</span><span>↗</span></button>').join('') + '</div>';
+  }
+  window.seeSubmit = function(raw) {
+    raw = String(raw||'').trim(); if (!raw) return;
+    seeSugList = [];
+    if (isUrlLike(raw)) seeOpenUrl(/^https?:\/\//i.test(raw) ? raw : 'https://'+raw, 'web');
+    else {
+      const t = curSeeTab();
+      t.hist = t.hist.slice(0, t.hi+1); t.hist.push({ mode:'search', query:raw, url:'', title:raw }); t.hi = t.hist.length-1;
+      t.mode='search'; t.query=raw; t.input=raw; t.title=raw; t.page=1; renderSee();
+    }
+  };
+  window.seeOpenUrl = function(url, mode) {
+    const t = curSeeTab();
+    t.hist = t.hist.slice(0, t.hi+1); t.hist.push({ mode, query:'', url, title:url.replace(/^https?:\/\//i,'').split('/')[0] }); t.hi = t.hist.length-1;
+    t.mode=mode; t.url=url; t.input=url; t.title=t.hist[t.hi].title; renderSee();
+  };
+  window.seeBack = function() {
+    const t = curSeeTab();
+    if (t.hi <= 0) { seeHome(); return; }
+    t.hi--; const h = t.hist[t.hi];
+    t.mode=h.mode; t.query=h.query; t.url=h.url; t.input=h.mode==='search'?h.query:h.url; t.title=h.title; renderSee();
+  };
+  window.seeHome = function() { const t = curSeeTab(); t.mode='home'; t.input=''; t.query=''; t.url=''; t.title='新しいタブ'; renderSee(); };
+  window.closeSeeTab = function(id) {
+    if (seeTabs.length === 1) { const n=newSeeTab(); seeTabs=[n]; seeActiveId=n.id; }
+    else { seeTabs = seeTabs.filter(x => x.id !== id); if (seeActiveId === id) seeActiveId = seeTabs[seeTabs.length-1].id; }
+    renderSee();
+  };
+
+  goHome('trend');
+})();
+</script>
+</body>
+</html>

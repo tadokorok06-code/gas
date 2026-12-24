@@ -1,0 +1,6 @@
+{
+  "name": "YouTube & see",
+  "description": "高速InnerTube API・超高速標準HLS再生・ショート動画・GAS書き出し・Webビューア「see」を搭載した動画視聴＆プロキシアプリ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

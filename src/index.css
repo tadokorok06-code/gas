@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --yt-bg: #ffffff;
+  --yt-bg-elevated: #f2f2f2;
+  --yt-bg-hover: #e5e5e5;
+  --yt-bg-active: #0f0f0f;
+  --yt-bg-active-text: #ffffff;
+  --yt-border: rgba(0, 0, 0, 0.1);
+  --yt-search-bg: #ffffff;
+  --yt-search-border: #cccccc;
+  --yt-search-btn: #f8f8f8;
+  --yt-text: #0f0f0f;
+  --yt-text-secondary: #606060;
+  --yt-text-muted: #717171;
+  --yt-red: #ff0000;
+  --yt-chip-bg: rgba(0, 0, 0, 0.05);
+  --yt-chip-hover: rgba(0, 0, 0, 0.1);
+  --yt-scroll-thumb: rgba(0, 0, 0, 0.25);
+  --see-accent: #18181b;
+  --see-surface: #f4f4f5;
+  --see-border: rgba(0, 0, 0, 0.1);
+}
+
+.dark {
+  --yt-bg: #0f0f0f;
+  --yt-bg-elevated: #272727;
+  --yt-bg-hover: #3f3f3f;
+  --yt-bg-active: #f1f1f1;
+  --yt-bg-active-text: #0f0f0f;
+  --yt-border: rgba(255, 255, 255, 0.1);
+  --yt-search-bg: #121212;
+  --yt-search-border: #303030;
+  --yt-search-btn: #222222;
+  --yt-text: #f1f1f1;
+  --yt-text-secondary: #aaaaaa;
+  --yt-text-muted: #717171;
+  --yt-red: #ff0000;
+  --yt-chip-bg: rgba(255, 255, 255, 0.1);
+  --yt-chip-hover: rgba(255, 255, 255, 0.2);
+  --yt-scroll-thumb: rgba(255, 255, 255, 0.25);
+  --see-accent: #f4f4f5;
+  --see-surface: #18181b;
+  --see-border: rgba(255, 255, 255, 0.12);
+}
+
+html,
+body {
+  background-color: var(--yt-bg);
+  color: var(--yt-text);
+  font-family: "Plus Jakarta Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.font-see {
+  font-family: "Unbounded", "Space Grotesk", sans-serif;
+  letter-spacing: -0.06em;
+  font-weight: 200;
+  font-optical-sizing: auto;
+}
+
+.font-see-sm {
+  font-family: "Unbounded", "Space Grotesk", sans-serif;
+  letter-spacing: -0.035em;
+  font-weight: 300;
+}
+
+.font-proxy {
+  font-family: "Space Grotesk", "Noto Sans JP", "Hiragino Sans", sans-serif;
+  letter-spacing: -0.015em;
+}
+
+.font-mono-url {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.yt-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.yt-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.yt-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--yt-scroll-thumb);
+  border-radius: 9999px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.yt-skeleton {
+  animation: ytShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ytShimmer {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+
+.shorts-snap {
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+}
+
+.shorts-snap-item {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+@keyframes nicoDanmaku {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-160vw);
+  }
+}
+
+.nico-danmaku-flow {
+  left: 100%;
+  animation-name: nicoDanmaku;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}
