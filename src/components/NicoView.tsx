@@ -15,6 +15,7 @@ import {
 import { NicoComment, NicoStreamInfo, NicoVideo, NicoWatchData } from '../types/yt';
 
 interface NicoViewProps {
+  onBackHome?: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -62,7 +63,7 @@ interface ActiveDanmaku {
   lane: number;
 }
 
-export default function NicoView({ onToast }: NicoViewProps) {
+export default function NicoView({ onBackHome, onToast }: NicoViewProps) {
   const [category, setCategory] = useState('ranking');
   const [sort, setSort] = useState('view');
   const [searchInput, setSearchInput] = useState('');
@@ -390,6 +391,17 @@ export default function NicoView({ onToast }: NicoViewProps) {
           >
             検索
           </button>
+          {onBackHome && (
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-[var(--yt-chip-bg)] px-3 text-xs font-medium text-[var(--yt-text-secondary)] transition-colors hover:bg-[var(--yt-chip-hover)] hover:text-[var(--yt-text)] whitespace-nowrap cursor-pointer"
+              title="YouTubeに戻る"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>YouTube</span>
+            </button>
+          )}
         </form>
       </div>
 

@@ -36,7 +36,7 @@ var NICO_COLOR_MAP_ = {
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('YouTube & see')
+    .setTitle('Classroom')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
@@ -707,3 +707,134 @@ function nicoFetchBase64(sid, rawUrl) {
     b64: Utilities.base64Encode(blob.getBytes())
   });
 }
+
+// =========================================================================
+// PIXIV ARTWORK API (All-Ages / Safe Only + Image CDN Proxy Fallback)
+// =========================================================================
+var PIXIV_MODES_ = { daily: 1, weekly: 1, monthly: 1, rookie: 1, original: 1, male: 1, female: 1 };
+var PIXIV_HEADERS_ = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'Accept': 'application/json',
+  'Accept-Language': 'ja,en;q=0.9',
+  'Referer': 'https://www.pixiv.net/'
+};
+
+function isPixivImgHost_(rawUrl) {
+  var m = String(rawUrl || '').match(/^https?:\/\/([^/:?#]+)/i);
+  if (!m) return false;
+  var h = m[1].toLowerCase();
+  return h === 'i.pximg.net' || h === 's.pximg.net' || h === 'wsrv.nl' || h === 'i0.wp.com' || h === 'i2.wp.com' || /\.pximg\.net$/i.test(h);
+}
+
+function pixivRanking(mode, page) {
+  var m = PIXIV_MODES_[String(mode || 'daily').toLowerCase()] ? String(mode).toLowerCase() : 'daily';
+  var p = Math.max(1, Math.min(10, Number(page) || 1));
+  var ck = 'px_rank_' + m + '_' + p;
+  var cached = cacheGetStr_(ck);
+  if (cached) return cached;
+
+  var res = UrlFetchApp.fetch(
+    'https://www.pixiv.net/ranking.php?mode=' + encodeURIComponent(m) + '&content=illust&p=' + p + '&format=json',
+    { muteHttpExceptions: true, headers: PIXIV_HEADERS_ }
+  );
+  if (res.getResponseCode() !== 200) throw new Error('Pixiv ranking HTTP ' + res.getResponseCode());
+  var json = JSON.parse(res.getContentText());
+  var list = (json.contents || []).filter(function (it) {
+    return it && it.illust_id && Number((it.illust_content_type && it.illust_content_type.sexual) || 0) === 0;
+  }).map(function (it) {
+    return {
+      id: String(it.illust_id),
+      title: String(it.title || ''),
+      userName: String(it.user_name || ''),
+      thumbnail: String(it.url || '').replace('/c/240x480/', '/c/540x540_70/'),
+      pageCount: Number(it.illust_page_count || 1),
+      rank: Number(it.rank || 0)
+    };
+  });
+  var out = JSON.stringify({ mode: m, page: p, artworks: list });
+  cachePutStr_(ck, out, 180);
+  return out;
+}
+
+function pixivSearch(query, page) {
+  var q = String(query || '').trim();
+  if (!q) return JSON.stringify({ query: '', page: 1, artworks: [] });
+  var p = Math.max(1, Math.min(20, Number(page) || 1));
+  var ck = 'px_s_' + Utilities.base64EncodeWebSafe(q + '_' + p).slice(0, 40);
+  var cached = cacheGetStr_(ck);
+  if (cached) return cached;
+
+  var url = 'https://www.pixiv.net/ajax/search/artworks/' + encodeURIComponent(q)
+    + '?word=' + encodeURIComponent(q) + '&order=date_d&mode=safe&p=' + p + '&s_mode=s_tag&type=all&lang=ja';
+  var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: PIXIV_HEADERS_ });
+  if (res.getResponseCode() !== 200) throw new Error('Pixiv search HTTP ' + res.getResponseCode());
+  var json = JSON.parse(res.getContentText());
+  var raw = (json.body && json.body.illustManga && json.body.illustManga.data) || [];
+  var list = raw.filter(function (it) {
+    return it && it.id && Number(it.xRestrict || 0) === 0 && !it.isAdContainer;
+  }).map(function (it) {
+    return {
+      id: String(it.id),
+      title: String(it.title || ''),
+      userName: String(it.userName || ''),
+      thumbnail: String(it.url || '').replace('/c/250x250_80_a2/', '/c/540x540_70/'),
+      pageCount: Number(it.pageCount || 1)
+    };
+  });
+  var out = JSON.stringify({ query: q, page: p, artworks: list });
+  cachePutStr_(ck, out, 120);
+  return out;
+}
+
+function pixivIllust(id) {
+  var vid = String(id || '').trim();
+  if (!/^\d{1,12}$/.test(vid)) throw new Error('Invalid Pixiv ID');
+  var ck = 'px_d_' + vid;
+  var cached = cacheGetStr_(ck);
+  if (cached) return cached;
+
+  var r1 = UrlFetchApp.fetch('https://www.pixiv.net/ajax/illust/' + encodeURIComponent(vid) + '?lang=ja', { muteHttpExceptions: true, headers: PIXIV_HEADERS_ });
+  if (r1.getResponseCode() !== 200) throw new Error('Pixiv illust HTTP ' + r1.getResponseCode());
+  var b = JSON.parse(r1.getContentText()).body;
+  if (!b) throw new Error('Empty illust');
+  if (Number(b.xRestrict || 0) !== 0) throw new Error('全年齢以外の作品は表示できません。');
+
+  var pages = [];
+  var r2 = UrlFetchApp.fetch('https://www.pixiv.net/ajax/illust/' + encodeURIComponent(vid) + '/pages?lang=ja', { muteHttpExceptions: true, headers: PIXIV_HEADERS_ });
+  if (r2.getResponseCode() === 200) {
+    var pj = JSON.parse(r2.getContentText()).body || [];
+    pages = pj.map(function (p) { return String((p.urls && (p.urls.regular || p.urls.original || p.urls.small)) || ''); }).filter(Boolean);
+  }
+  if (!pages.length && b.urls) {
+    var fb = b.urls.regular || b.urls.original || b.urls.small || '';
+    if (fb) pages = [String(fb)];
+  }
+  var out = JSON.stringify({
+    id: String(b.illustId || vid),
+    title: String(b.illustTitle || b.title || ''),
+    description: stripNicoHtml_(b.illustComment || b.description || ''),
+    userName: String(b.userName || ''),
+    tags: (b.tags && b.tags.tags ? b.tags.tags : []).map(function (t) { return String(t.tag || ''); }).filter(Boolean),
+    pages: pages,
+    likeCount: Number(b.likeCount || 0),
+    bookmarkCount: Number(b.bookmarkCount || 0),
+    viewCount: Number(b.viewCount || 0)
+  });
+  cachePutStr_(ck, out, 300);
+  return out;
+}
+
+function pixivImgBase64(rawUrl) {
+  var u = String(rawUrl || '').trim();
+  if (!isAllowedPublicHttpUrl_(u) || !isPixivImgHost_(u)) throw new Error('Blocked URL');
+  var res = UrlFetchApp.fetch(u, {
+    muteHttpExceptions: true,
+    headers: { 'Referer': 'https://www.pixiv.net/', 'User-Agent': PIXIV_HEADERS_['User-Agent'] }
+  });
+  if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+  var blob = res.getBlob();
+  var ct = String(blob.getContentType() || 'image/jpeg');
+  if (ct.indexOf('image/') !== 0) throw new Error('Not an image');
+  return 'data:' + ct + ';base64,' + Utilities.base64Encode(blob.getBytes());
+}
+

@@ -71,6 +71,19 @@ export default function ShortsView({
         setNextToken(res.nextToken);
         setActiveIdx(0);
         setLoading(false);
+        // Kick off immediate parallel stream resolution + manifest warm for the first 3 Shorts
+        res.shorts.slice(0, 3).forEach((sh) => {
+          fetchStreamInfo(sh.videoId, regionKey)
+            .then((info) => {
+              if (!active) return;
+              setStreamMap((prev) => (prev[sh.videoId] ? prev : { ...prev, [sh.videoId]: info }));
+              const warmUrl = info.fastHlsManifestUrl || info.proxiedHlsManifestUrl || '';
+              if (warmUrl.startsWith('/')) {
+                fetch(warmUrl, { priority: 'low' as RequestPriority }).catch(() => {});
+              }
+            })
+            .catch(() => {});
+        });
       })
       .catch(() => {
         if (!active) return;
@@ -81,7 +94,7 @@ export default function ShortsView({
     };
   }, [regionKey]);
 
-  // Pre-load current Short stream AND next Short stream for instant swipe playback
+  // Pre-load current Short stream AND next 2 Shorts streams + warm HLS manifests for instant swipe playback
   useEffect(() => {
     if (!currentShort) return;
     const vid = currentShort.videoId;
@@ -98,13 +111,21 @@ export default function ShortsView({
           setStreamErrorId(vid);
         });
     }
-    // Prefetch next Short in background
-    const nextShort = shorts[activeIdx + 1];
-    if (nextShort && !streamMap[nextShort.videoId]) {
-      fetchStreamInfo(nextShort.videoId, regionKey)
-        .then((info) => setStreamMap((prev) => ({ ...prev, [nextShort.videoId]: info })))
-        .catch(() => {});
-    }
+    // Prefetch next 2 Shorts + warm their fast HLS manifests into RAM/HTTP cache
+    [shorts[activeIdx + 1], shorts[activeIdx + 2]].forEach((nextShort) => {
+      if (!nextShort) return;
+      if (!streamMap[nextShort.videoId]) {
+        fetchStreamInfo(nextShort.videoId, regionKey)
+          .then((info) => {
+            setStreamMap((prev) => (prev[nextShort.videoId] ? prev : { ...prev, [nextShort.videoId]: info }));
+            const warmUrl = info.fastHlsManifestUrl || info.proxiedHlsManifestUrl || '';
+            if (warmUrl.startsWith('/')) {
+              fetch(warmUrl, { priority: 'low' as RequestPriority }).catch(() => {});
+            }
+          })
+          .catch(() => {});
+      }
+    });
     // Load more shorts when nearing end
     if (activeIdx >= shorts.length - 3 && nextToken) {
       const tok = nextToken;

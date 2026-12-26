@@ -26,6 +26,7 @@ import ShortsView from './components/ShortsView';
 import ChannelView from './components/ChannelView';
 import SeeProxyView from './components/SeeProxyView';
 import NicoView from './components/NicoView';
+import PixivView from './components/PixivView';
 
 const HOME_CHIPS: { id: string; label: string }[] = [
   { id: 'trend', label: 'すべて' },
@@ -172,9 +173,11 @@ export default function App() {
   const historyItems = route === 'history' ? getHistory() : [];
   const likedItems = route === 'liked' ? getLikedVideos() : [];
 
+  const isStandalone = route === 'see' || route === 'nico' || route === 'pixiv';
+
   return (
     <div className="min-h-screen bg-[var(--yt-bg)] text-[var(--yt-text)]">
-      {route !== 'see' && (
+      {!isStandalone && (
         <YouTubeHeader
           route={route}
           regionKey={regionKey}
@@ -185,13 +188,14 @@ export default function App() {
           onSearch={handleSearch}
           onOpenSee={() => setRoute('see')}
           onOpenNico={() => setRoute('nico')}
+          onOpenPixiv={() => setRoute('pixiv')}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           onRegionChange={(r) => setRegionKey(r)}
         />
       )}
 
-      <div className={route === 'see' ? 'min-h-screen w-full' : 'flex min-h-[calc(100vh-3.5rem)] w-full'}>
-        {route !== 'see' && (
+      <div className={isStandalone ? 'min-h-screen w-full' : 'flex min-h-[calc(100vh-3.5rem)] w-full'}>
+        {!isStandalone && (
           <YouTubeSidebar
             expanded={sidebarExpanded}
             mobileOpen={mobileMenuOpen}
@@ -349,8 +353,15 @@ export default function App() {
             />
           )}
 
-          {/* Niconico Video (Custom API + Domand HLS + Danmaku Comments) */}
-          {route === 'nico' && <NicoView onToast={showToast} />}
+          {/* Niconico Video (Full-screen, Custom API + Domand HLS + Danmaku Comments) */}
+          {route === 'nico' && (
+            <NicoView onBackHome={() => handleGoHome('trend')} onToast={showToast} />
+          )}
+
+          {/* Pixiv Artwork Viewer (Full-screen, Safe/All-Ages + CDN Proxy Fallback) */}
+          {route === 'pixiv' && (
+            <PixivView onBackHome={() => handleGoHome('trend')} onToast={showToast} />
+          )}
 
           {/* Watch History */}
           {route === 'history' && (

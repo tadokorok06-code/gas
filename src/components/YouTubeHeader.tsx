@@ -13,6 +13,7 @@ interface YouTubeHeaderProps {
   onSearch: (q: string) => void;
   onOpenSee: () => void;
   onOpenNico: () => void;
+  onOpenPixiv: () => void;
   onToggleTheme: () => void;
   onRegionChange: (r: RegionKey) => void;
 }
@@ -35,6 +36,7 @@ export default function YouTubeHeader({
   onSearch,
   onOpenSee,
   onOpenNico,
+  onOpenPixiv,
   onToggleTheme,
   onRegionChange,
 }: YouTubeHeaderProps) {
@@ -202,6 +204,19 @@ export default function YouTubeHeader({
           title="ニコニコ動画 (HLS + 独自API) を開く"
         >
           <span>ニコニコ</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenPixiv}
+          className={`hidden h-9 items-center justify-center rounded-full px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 md:inline-flex cursor-pointer ${
+            route === 'pixiv'
+              ? 'bg-[var(--yt-bg-active)] text-[var(--yt-bg-active-text)]'
+              : 'bg-[var(--yt-chip-bg)] text-[var(--yt-text)] hover:bg-[var(--yt-chip-hover)]'
+          }`}
+          title="pixiv イラストビューア (全年齢) を開く"
+        >
+          <span>pixiv</span>
         </button>
 
         <button

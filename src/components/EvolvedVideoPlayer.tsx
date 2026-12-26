@@ -86,6 +86,7 @@ export default function EvolvedVideoPlayer({
 
   const tryInstantPlay = (el: HTMLMediaElement | null) => {
     if (!el || !autoPlay) return;
+    if (!el.paused && el.readyState >= 2) return;
     const p = el.play();
     if (p && typeof p.catch === 'function') {
       p.catch(() => {
@@ -231,7 +232,7 @@ export default function EvolvedVideoPlayer({
             } else {
               setUseEmbedFallback(true);
             }
-          }, 8000)
+          }, 4500)
         : null;
       tryInstantPlay(videoEl);
       return () => {
@@ -243,9 +244,43 @@ export default function EvolvedVideoPlayer({
 
     if (activeManifestUrl && Hls.isSupported()) {
       setIsUsingFallback(false);
-      const hls = new Hls();
+      // Shorts use ultra-fast sub-second startup config; horizontal Watch keeps clean standard config
+      const hls = compact
+        ? new Hls({
+            enableWorker: true,
+            lowLatencyMode: false,
+            startLevel: 0,
+            autoStartLoad: true,
+            startFragPrefetch: true,
+            maxBufferLength: 6,
+            maxMaxBufferLength: 16,
+            maxBufferHole: 0.5,
+            nudgeOffset: 0.1,
+            nudgeMaxRetry: 5,
+            abrEwmaDefaultEstimate: 5_000_000,
+            manifestLoadingTimeOut: 5000,
+            levelLoadingTimeOut: 5000,
+            fragLoadingTimeOut: 7000,
+            fragLoadingMaxRetry: 3,
+          })
+        : new Hls();
       hlsRef.current = hls;
       let disposed = false;
+
+      const onFastProg = () => {
+        if (disposed) return;
+        try {
+          if (videoEl.buffered.length > 0 && videoEl.buffered.end(0) >= 0.1) {
+            markStarted();
+            tryInstantPlay(videoEl);
+          }
+        } catch {
+          // ignore
+        }
+      };
+      videoEl.addEventListener('progress', onFastProg);
+      videoEl.addEventListener('loadedmetadata', onFastProg);
+      videoEl.addEventListener('loadeddata', onFastProg);
 
       const watchdog = compact
         ? window.setTimeout(() => {
@@ -258,7 +293,7 @@ export default function EvolvedVideoPlayer({
             } else {
               setUseEmbedFallback(true);
             }
-          }, 8000)
+          }, 4500)
         : null;
 
       hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
@@ -273,9 +308,28 @@ export default function EvolvedVideoPlayer({
           setHlsLevels(levels);
         }
         if (activeHlsLevel >= 0) hls.currentLevel = activeHlsLevel;
+        else if (compact) {
+          // Let first fragment load on the fastest/lightest level, then unlock ABR
+          hls.nextLevel = 0;
+          hls.loadLevel = 0;
+        }
         markStarted();
         tryInstantPlay(videoEl);
       });
+
+      if (compact) {
+        hls.on(Hls.Events.FRAG_BUFFERED, () => {
+          if (disposed) return;
+          if (videoEl.readyState >= 1 || (videoEl.buffered.length > 0 && videoEl.buffered.end(0) >= 0.1)) {
+            markStarted();
+            tryInstantPlay(videoEl);
+          }
+          // Unlock ABR after initial fragment arrives so quality scales up smoothly
+          if (activeHlsLevel < 0 && hls.currentLevel === 0 && hls.levels.length > 1) {
+            hls.nextLevel = -1;
+          }
+        });
+      }
 
       hls.on(Hls.Events.ERROR, (_e, data) => {
         if (disposed || !data.fatal) return;
@@ -300,6 +354,9 @@ export default function EvolvedVideoPlayer({
       return () => {
         disposed = true;
         if (watchdog !== null) window.clearTimeout(watchdog);
+        videoEl.removeEventListener('progress', onFastProg);
+        videoEl.removeEventListener('loadedmetadata', onFastProg);
+        videoEl.removeEventListener('loadeddata', onFastProg);
         destroyHls();
       };
     }

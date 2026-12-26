@@ -6,6 +6,7 @@ import {
   Globe,
   History,
   Home,
+  Image as ImageIcon,
   Music2,
   Newspaper,
   Podcast,
@@ -94,6 +95,19 @@ export default function YouTubeSidebar({
           <Tv className="h-5 w-5 shrink-0" strokeWidth={route === 'nico' ? 2.4 : 1.8} />
           <span>ニコニコ</span>
           <span className="ml-auto text-[11px] text-[var(--yt-text-muted)]">HLS</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onSelectRoute('pixiv');
+            onCloseMobile();
+          }}
+          className={rowCls(route === 'pixiv')}
+        >
+          <ImageIcon className="h-5 w-5 shrink-0" strokeWidth={route === 'pixiv' ? 2.4 : 1.8} />
+          <span>pixiv</span>
+          <span className="ml-auto text-[11px] text-[var(--yt-text-muted)]">全年齢</span>
         </button>
 
         <button
@@ -196,6 +210,18 @@ export default function YouTubeSidebar({
       >
         <Tv className="h-5 w-5" />
         <span>ニコニコ</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onSelectRoute('pixiv')}
+        className={`flex w-16 flex-col items-center gap-1.5 rounded-xl py-3 text-[10px] transition-colors cursor-pointer ${
+          route === 'pixiv'
+            ? 'bg-[var(--yt-chip-bg)] font-semibold text-[var(--yt-text)]'
+            : 'text-[var(--yt-text)] hover:bg-[var(--yt-chip-bg)]'
+        }`}
+      >
+        <ImageIcon className="h-5 w-5" />
+        <span>pixiv</span>
       </button>
       <button
         type="button"

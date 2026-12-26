@@ -101,7 +101,38 @@ export interface ChannelData {
 
 export type PlaybackMode = 'hls';
 
-export type AppRoute = 'home' | 'shorts' | 'watch' | 'channel' | 'search' | 'see' | 'nico' | 'history' | 'liked';
+export type AppRoute = 'home' | 'shorts' | 'watch' | 'channel' | 'search' | 'see' | 'nico' | 'pixiv' | 'history' | 'liked';
+
+export interface PixivArtwork {
+  id: string;
+  title: string;
+  userName: string;
+  userId: string;
+  thumbnail: string;
+  originalUrl?: string;
+  width: number;
+  height: number;
+  pageCount: number;
+  tags: string[];
+  createDate: string;
+  rank?: number;
+}
+
+export interface PixivDetail {
+  id: string;
+  title: string;
+  description: string;
+  userName: string;
+  userId: string;
+  tags: string[];
+  pages: string[];
+  width: number;
+  height: number;
+  likeCount: number;
+  bookmarkCount: number;
+  viewCount: number;
+  createDate: string;
+}
 
 export interface NicoVideo {
   id: string;

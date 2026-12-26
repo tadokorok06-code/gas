@@ -100,6 +100,9 @@ export async function fetchShortsCommentsOnly(
   return getJson(`/api/yt/shorts/comments?${params.toString()}`, signal);
 }
 
+const streamInfoCache = new Map<string, { info: StreamInfo; expiresAt: number }>();
+const streamInFlight = new Map<string, Promise<StreamInfo>>();
+
 export async function fetchStreamInfo(
   videoId: string,
   regionKey: RegionKey,
@@ -107,26 +110,51 @@ export async function fetchStreamInfo(
   signal?: AbortSignal,
 ): Promise<StreamInfo> {
   const { gl, hl } = parseRegion(regionKey);
-  const serverInfo = await getJson<StreamInfo>(
-    `/api/yt/stream?videoId=${encodeURIComponent(videoId)}&gl=${gl}&hl=${hl}${fresh ? '&fresh=1' : ''}`,
-    signal,
-  );
-  const hasServerTrack =
-    Boolean(serverInfo.hlsManifestUrl) ||
-    (serverInfo.combined && serverInfo.combined.length > 0) ||
-    (serverInfo.hqList && serverInfo.hqList.length > 0) ||
-    (serverInfo.audioList && serverInfo.audioList.length > 0);
-  if (hasServerTrack) return serverInfo;
+  const key = `${gl}:${hl}:${videoId}`;
+  if (!fresh) {
+    const hit = streamInfoCache.get(key);
+    if (hit && hit.expiresAt > Date.now()) return hit.info;
+    const inflight = streamInFlight.get(key);
+    if (inflight) return inflight;
+  }
 
-  // Seamless fallback to the user's browser IP via the attached HTML's Origin:null iframe bridge
-  const { resolveStreamsViaNullBridge } = await import('./nullBridge');
-  const bridgeInfo = await resolveStreamsViaNullBridge(videoId, regionKey);
-  const hasBridgeTrack =
-    Boolean(bridgeInfo.hlsManifestUrl) ||
-    bridgeInfo.combined.length > 0 ||
-    bridgeInfo.hqList.length > 0 ||
-    bridgeInfo.audioList.length > 0;
-  return hasBridgeTrack ? bridgeInfo : serverInfo;
+  const job = (async (): Promise<StreamInfo> => {
+    const serverInfo = await getJson<StreamInfo>(
+      `/api/yt/stream?videoId=${encodeURIComponent(videoId)}&gl=${gl}&hl=${hl}${fresh ? '&fresh=1' : ''}`,
+      signal,
+    );
+    const hasServerTrack =
+      Boolean(serverInfo.hlsManifestUrl) ||
+      (serverInfo.combined && serverInfo.combined.length > 0) ||
+      (serverInfo.hqList && serverInfo.hqList.length > 0) ||
+      (serverInfo.audioList && serverInfo.audioList.length > 0);
+    let finalInfo = serverInfo;
+    if (!hasServerTrack) {
+      // Seamless fallback to the user's browser IP via the Origin:null iframe bridge
+      const { resolveStreamsViaNullBridge } = await import('./nullBridge');
+      const bridgeInfo = await resolveStreamsViaNullBridge(videoId, regionKey);
+      const hasBridgeTrack =
+        Boolean(bridgeInfo.hlsManifestUrl) ||
+        bridgeInfo.combined.length > 0 ||
+        bridgeInfo.hqList.length > 0 ||
+        bridgeInfo.audioList.length > 0;
+      finalInfo = hasBridgeTrack ? bridgeInfo : serverInfo;
+    }
+    if (streamInfoCache.size > 60) {
+      const oldest = streamInfoCache.keys().next().value;
+      if (oldest) streamInfoCache.delete(oldest);
+    }
+    streamInfoCache.set(key, { info: finalInfo, expiresAt: Date.now() + 300_000 });
+    return finalInfo;
+  })();
+
+  if (!fresh) {
+    streamInFlight.set(key, job);
+    job.finally(() => {
+      if (streamInFlight.get(key) === job) streamInFlight.delete(key);
+    }).catch(() => {});
+  }
+  return job;
 }
 
 const prefetchedIds = new Set<string>();

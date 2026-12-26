@@ -2973,6 +2973,218 @@ async function createServer() {
     }
   });
 
+  // =========================================================================
+  // --- PIXIV ARTWORK API (All-Ages / Safe Only + Image CDN Proxy Fallback) ---
+  // =========================================================================
+  const PIXIV_ALLOWED_MODES = new Set(['daily', 'weekly', 'monthly', 'rookie', 'original', 'male', 'female']);
+
+  function isPixivImgHost(hostname: string): boolean {
+    const h = hostname.toLowerCase();
+    return (
+      h === 'i.pximg.net' ||
+      h === 's.pximg.net' ||
+      h === 'wsrv.nl' ||
+      h === 'i0.wp.com' ||
+      h === 'i2.wp.com' ||
+      h.endsWith('.pximg.net')
+    );
+  }
+
+  function stripPixivHtml(raw: string): string {
+    return decodeNicoEntities(
+      String(raw || '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(p|div|li)>/gi, '\n')
+        .replace(/<[^>]+>/g, ''),
+    )
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  const PIXIV_HEADERS = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    Accept: 'application/json',
+    'Accept-Language': 'ja,en;q=0.9',
+    Referer: 'https://www.pixiv.net/',
+  };
+
+  // 1) Pixiv Safe Ranking API
+  app.get('/api/pixiv/ranking', async (req: Request, res: Response) => {
+    const rawMode = String(req.query.mode || 'daily').toLowerCase();
+    const mode = PIXIV_ALLOWED_MODES.has(rawMode) ? rawMode : 'daily';
+    const page = Math.max(1, Math.min(10, parseInt(String(req.query.p || '1'), 10) || 1));
+    const cacheKey = `pixiv:rank:${mode}:${page}`;
+    const hit = cacheGet<any>(cacheKey);
+    if (hit) return res.json(hit);
+
+    try {
+      const r = await fetch(
+        `https://www.pixiv.net/ranking.php?mode=${encodeURIComponent(mode)}&content=illust&p=${page}&format=json`,
+        { headers: PIXIV_HEADERS },
+      );
+      if (!r.ok) throw new Error(`Pixiv ranking HTTP ${r.status}`);
+      const json = await r.json();
+      const contents = Array.isArray(json?.contents) ? json.contents : [];
+      const artworks = contents
+        .filter((it: any) => {
+          if (!it || !it.illust_id) return false;
+          // Strictly general-ages only
+          const rating = Number(it.illust_content_type?.sexual ?? 0);
+          return rating === 0;
+        })
+        .map((it: any) => ({
+          id: String(it.illust_id),
+          title: String(it.title || ''),
+          userName: String(it.user_name || ''),
+          userId: String(it.user_id || ''),
+          thumbnail: String(it.url || '').replace('/c/240x480/', '/c/540x540_70/'),
+          width: Number(it.width || 0),
+          height: Number(it.height || 0),
+          pageCount: Number(it.illust_page_count || 1),
+          tags: Array.isArray(it.tags) ? it.tags.map(String) : [],
+          createDate: String(it.date || ''),
+          rank: Number(it.rank || 0),
+        }));
+      const out = { mode, page, artworks };
+      cacheSet(cacheKey, out, 180_000);
+      res.json(out);
+    } catch (err: any) {
+      res.status(502).json({ error: err?.message || 'Pixivランキングの取得に失敗しました', artworks: [] });
+    }
+  });
+
+  // 2) Pixiv Safe Search API
+  app.get('/api/pixiv/search', async (req: Request, res: Response) => {
+    const q = String(req.query.q || '').trim();
+    if (!q) return res.json({ query: '', page: 1, artworks: [] });
+    const page = Math.max(1, Math.min(20, parseInt(String(req.query.p || '1'), 10) || 1));
+    const cacheKey = `pixiv:search:${q}:${page}`;
+    const hit = cacheGet<any>(cacheKey);
+    if (hit) return res.json(hit);
+
+    try {
+      const qs = new URLSearchParams({
+        word: q,
+        order: 'date_d',
+        mode: 'safe',
+        p: String(page),
+        s_mode: 's_tag',
+        type: 'all',
+        lang: 'ja',
+      });
+      const r = await fetch(
+        `https://www.pixiv.net/ajax/search/artworks/${encodeURIComponent(q)}?${qs.toString()}`,
+        { headers: PIXIV_HEADERS },
+      );
+      if (!r.ok) throw new Error(`Pixiv search HTTP ${r.status}`);
+      const json = await r.json();
+      const data = json?.body?.illustManga?.data || [];
+      const artworks = (Array.isArray(data) ? data : [])
+        .filter((it: any) => it && it.id && Number(it.xRestrict || 0) === 0 && !it.isAdContainer)
+        .map((it: any) => ({
+          id: String(it.id),
+          title: String(it.title || ''),
+          userName: String(it.userName || ''),
+          userId: String(it.userId || ''),
+          thumbnail: String(it.url || '').replace('/c/250x250_80_a2/', '/c/540x540_70/'),
+          width: Number(it.width || 0),
+          height: Number(it.height || 0),
+          pageCount: Number(it.pageCount || 1),
+          tags: Array.isArray(it.tags) ? it.tags.map(String) : [],
+          createDate: String(it.createDate || ''),
+        }));
+      const out = { query: q, page, artworks };
+      cacheSet(cacheKey, out, 120_000);
+      res.json(out);
+    } catch (err: any) {
+      res.status(502).json({ error: err?.message || 'Pixiv検索に失敗しました', artworks: [] });
+    }
+  });
+
+  // 3) Pixiv Artwork Detail API (strictly xRestrict === 0)
+  app.get('/api/pixiv/illust', async (req: Request, res: Response) => {
+    const id = String(req.query.id || '').trim();
+    if (!/^\d{1,12}$/.test(id)) return res.status(400).json({ error: 'Invalid Pixiv ID' });
+    const cacheKey = `pixiv:detail:${id}`;
+    const hit = cacheGet<any>(cacheKey);
+    if (hit) return res.json(hit);
+
+    try {
+      const [detailRes, pagesRes] = await Promise.all([
+        fetch(`https://www.pixiv.net/ajax/illust/${encodeURIComponent(id)}?lang=ja`, { headers: PIXIV_HEADERS }),
+        fetch(`https://www.pixiv.net/ajax/illust/${encodeURIComponent(id)}/pages?lang=ja`, { headers: PIXIV_HEADERS }),
+      ]);
+      if (!detailRes.ok) throw new Error(`Pixiv illust HTTP ${detailRes.status}`);
+      const dj = await detailRes.json();
+      const body = dj?.body;
+      if (!body) throw new Error('Empty illust body');
+      if (Number(body.xRestrict || 0) !== 0) {
+        return res.status(403).json({ error: '全年齢以外の作品は表示できません。' });
+      }
+      let pages: string[] = [];
+      if (pagesRes.ok) {
+        const pj = await pagesRes.json().catch(() => null);
+        if (Array.isArray(pj?.body)) {
+          pages = pj.body
+            .map((p: any) => String(p?.urls?.regular || p?.urls?.original || p?.urls?.small || ''))
+            .filter(Boolean);
+        }
+      }
+      if (pages.length === 0) {
+        const fallbackUrl = String(body.urls?.regular || body.urls?.original || body.urls?.small || '');
+        if (fallbackUrl) pages = [fallbackUrl];
+      }
+      const out = {
+        id: String(body.illustId || id),
+        title: String(body.illustTitle || body.title || ''),
+        description: stripPixivHtml(body.illustComment || body.description || ''),
+        userName: String(body.userName || ''),
+        userId: String(body.userId || ''),
+        tags: Array.isArray(body.tags?.tags) ? body.tags.tags.map((t: any) => String(t?.tag || '')).filter(Boolean) : [],
+        pages,
+        width: Number(body.width || 0),
+        height: Number(body.height || 0),
+        likeCount: Number(body.likeCount || 0),
+        bookmarkCount: Number(body.bookmarkCount || 0),
+        viewCount: Number(body.viewCount || 0),
+        createDate: String(body.createDate || ''),
+      };
+      cacheSet(cacheKey, out, 300_000);
+      res.json(out);
+    } catch (err: any) {
+      res.status(502).json({ error: err?.message || '作品詳細の取得に失敗しました' });
+    }
+  });
+
+  // 4) Pixiv Image Proxy Fallback (used if wsrv.nl / i0.wp.com / i2.wp.com fail)
+  app.get('/api/pixiv/img', async (req: Request, res: Response) => {
+    const rawUrl = String(req.query.url || '').trim();
+    const validated = await validateExternalUrl(rawUrl, false);
+    if (!validated || !isPixivImgHost(validated.hostname)) {
+      return res.status(400).send('Invalid Pixiv image URL');
+    }
+    try {
+      const upstream = await fetch(validated.href, {
+        headers: {
+          Referer: 'https://www.pixiv.net/',
+          'User-Agent': PIXIV_HEADERS['User-Agent'],
+          Accept: 'image/avif,image/webp,image/*,*/*;q=0.8',
+        },
+      });
+      if (!upstream.ok) return res.status(upstream.status).send('Upstream image error');
+      const ct = upstream.headers.get('content-type') || 'image/jpeg';
+      if (!ct.startsWith('image/')) return res.status(403).send('Not an image');
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', ct);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.send(buf);
+    } catch {
+      res.status(502).send('Pixiv image fetch failed');
+    }
+  });
+
   // --- Vite dev / static production serving ---
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
